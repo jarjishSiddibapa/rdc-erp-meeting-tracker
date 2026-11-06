@@ -193,6 +193,16 @@ Focused backend tests exist, but verification also means exercising the real run
 
 Most-recent-relevant-first:
 
+- **Admin on/off switch for ManageEngine sync** — an admin cutoff that needs no `.env` edit or restart (the `.env` API
+  details stay in place). `manageengine_sync_settings` (single row `id = 1`, `sync_enabled`, default ON, created in
+  `createTables()`); `getSyncSwitch`/`setSyncSwitch` in `services/manageengine-sync.js`. The gate is the first line of
+  `executeSync`, so the schedule, deep pass, startup run and manual runs all stop when it is off; `/sync-now` answers 409
+  `{ paused: true }`. `PUT /api/manageengine-import/sync-switch` (admin) flips it; `GET /sync-status` returns
+  `switch_on`/`switch_updated_by`/`switch_updated_at`. UI: the On/Off `Switch` in Update Tasks → Update from ManageEngine's
+  "Automatic API sync" card; while off, "Sync now" (there) and "Sync SRs from ManageEngine"/"Deep Sync" (`SRPage.jsx`) are
+  hidden, an amber notice names who switched it off, and last-run figures and all synced data stay. A run already in
+  flight finishes. Switching on does not sync immediately.
+
 - **24-hour hold on manual closes (ManageEngine sync)** — an admin can close an SR here before the technician has
   closed it in ManageEngine (e.g. just before a meeting). For 24 hours after that manual close the sync keeps the SR
   Closed even though ManageEngine still shows it open; every other field keeps refreshing. After 24 hours, if

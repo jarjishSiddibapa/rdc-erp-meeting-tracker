@@ -405,7 +405,33 @@ async function finishRun(runId, status, counts, message = null) {
   ]);
 }
 
+// Admin switch (manageengine_sync_settings). When it is off, no sync of any kind runs: the
+// schedule, the daily deep pass, the startup run and the manual buttons all stop here, before
+// anything is fetched or written. Everything already synced stays exactly as it is.
+async function getSyncSwitch() {
+  const [rows] = await pool.query(`
+    SELECT s.sync_enabled, s.updated_at, u.full_name AS updated_by_name
+    FROM manageengine_sync_settings s
+    LEFT JOIN users u ON u.id = s.updated_by
+    WHERE s.id = 1
+  `);
+  const row = rows[0];
+  if (!row) return { on: true, updatedAt: null, updatedByName: null };
+  return { on: !!row.sync_enabled, updatedAt: row.updated_at, updatedByName: row.updated_by_name || null };
+}
+
+async function setSyncSwitch(on, userId = null) {
+  await pool.execute(`
+    INSERT INTO manageengine_sync_settings (id, sync_enabled, updated_by) VALUES (1, ?, ?)
+    ON DUPLICATE KEY UPDATE sync_enabled = VALUES(sync_enabled), updated_by = VALUES(updated_by)
+  `, [on ? 1 : 0, userId]);
+  return getSyncSwitch();
+}
+
+const SWITCHED_OFF_MESSAGE = 'ManageEngine sync is switched off by an admin';
+
 async function executeSync(triggeredBy = 'schedule', { maxPages } = {}) {
+  if (!(await getSyncSwitch()).on) return { skipped: true, paused: true, message: SWITCHED_OFF_MESSAGE };
   const config = { ...getConfig(), ...(maxPages ? { maxPages } : {}) };
   const missing = missingConfig(config);
   if (!config.enabled && (triggeredBy === 'schedule' || triggeredBy === 'deep-schedule')) {
@@ -482,7 +508,11 @@ async function runManageEngineSync(triggeredBy = 'schedule', options = {}) {
 async function getSyncStatus() {
   const config = getConfig();
   const [rows] = await pool.query('SELECT * FROM manageengine_sync_runs ORDER BY id DESC LIMIT 1');
+  const sw = await getSyncSwitch();
   return {
+    switch_on: sw.on,
+    switch_updated_at: sw.updatedAt,
+    switch_updated_by: sw.updatedByName,
     enabled: config.enabled,
     configured: missingConfig(config).length === 0,
     missing_configuration: missingConfig(config),
@@ -539,6 +569,9 @@ function initManageEngineScheduler() {
 module.exports = {
   getConfig,
   getSyncStatus,
+  getSyncSwitch,
+  setSyncSwitch,
+  SWITCHED_OFF_MESSAGE,
   initManageEngineScheduler,
   isClosedFamily,
   applyRequestUpdate,

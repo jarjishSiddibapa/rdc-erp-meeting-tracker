@@ -212,6 +212,8 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
 
   const [exporting, setExporting] = useState(false);
   const [syncingManageEngine, setSyncingManageEngine] = useState(null); // null | 'shallow' | 'deep'
+  // Admin switch (Update Tasks > Update from ManageEngine). While it is off the sync buttons are hidden.
+  const [manageEngineSyncOn, setManageEngineSyncOn] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingSR, setEditingSR] = useState(null);
@@ -304,6 +306,14 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   }, [category]);
 
   useEffect(() => { fetchFilterOptions(); }, [fetchFilterOptions]);
+
+  // Admins only: learn whether the ManageEngine sync switch is on, so the Sync buttons can hide.
+  useEffect(() => {
+    if (!isAdmin) return;
+    manageEngineImportAPI.syncStatus()
+      .then(res => setManageEngineSyncOn(res.data.switch_on !== false))
+      .catch(() => {});
+  }, [isAdmin]);
 
   useEffect(() => () => {
     clearTimeout(searchDebounceRef.current);
@@ -421,6 +431,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       });
       await Promise.all([fetchSRs(), fetchStats(), fetchFilterOptions()]);
     } catch (e) {
+      if (e.response?.data?.paused) setManageEngineSyncOn(false);
       message.error({
         key: MANAGEENGINE_MESSAGE_KEY,
         content: e.response?.data?.message || 'ManageEngine sync failed. Check the API configuration and server log.',
@@ -538,7 +549,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
               Export Excel
             </Button>
           </Col>
-          {isAdmin && !isDigitization && (
+          {isAdmin && !isDigitization && manageEngineSyncOn && (
             <>
               <Col>
                 <Button

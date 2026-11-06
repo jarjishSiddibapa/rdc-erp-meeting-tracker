@@ -570,6 +570,23 @@ function UpdateFromManageEngine() {
     refreshSyncStatus();
   }, []);
 
+  // Admin on/off switch: off freezes every automatic and manual ManageEngine sync (the .env
+  // credentials stay as they are) and hides the Sync buttons; last-run details and all
+  // previously synced data remain.
+  const [switchSaving, setSwitchSaving] = useState(false);
+  async function handleSwitchChange(enabled) {
+    setSwitchSaving(true);
+    try {
+      const res = await manageEngineImportAPI.setSyncSwitch(enabled);
+      setSyncStatus(res.data);
+      message.success(enabled ? 'ManageEngine sync switched on' : 'ManageEngine sync switched off');
+    } catch (e) {
+      message.error(e.response?.data?.message || 'Could not change the ManageEngine sync switch');
+    } finally {
+      setSwitchSaving(false);
+    }
+  }
+
   async function handleSyncNow() {
     setSyncLoading(true);
     setError('');
@@ -739,9 +756,26 @@ function UpdateFromManageEngine() {
       <Card
         size="small"
         title={<Space><SyncOutlined style={{ color: BRAND }} />Automatic API sync</Space>}
-        extra={<Button icon={<SyncOutlined />} loading={syncLoading || syncStatus?.running} disabled={!syncStatus?.configured} onClick={handleSyncNow}>Sync now</Button>}
+        extra={syncStatus && (
+          <Space>
+            <Text type="secondary">ManageEngine sync</Text>
+            <Switch checked={syncStatus.switch_on} loading={switchSaving} onChange={handleSwitchChange} checkedChildren="On" unCheckedChildren="Off" />
+            {syncStatus.switch_on && (
+              <Button icon={<SyncOutlined />} loading={syncLoading || syncStatus.running} disabled={!syncStatus.configured} onClick={handleSyncNow}>Sync now</Button>
+            )}
+          </Space>
+        )}
         style={{ marginBottom: 20 }}
       >
+        {syncStatus && !syncStatus.switch_on && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 14 }}
+            message="ManageEngine sync is switched off"
+            description={`No automatic or manual sync runs while this is off, so SRs stay exactly as they are. Switch it on to resume.${syncStatus.switch_updated_by ? ` Switched off by ${syncStatus.switch_updated_by}` : ''}${syncStatus.switch_updated_at ? ` on ${dayjs(syncStatus.switch_updated_at).format('DD-MMM-YYYY hh:mm A')}.` : syncStatus.switch_updated_by ? '.' : ''}`}
+          />
+        )}
         {!syncStatus?.configured ? (
           <Alert
             type="warning"
@@ -751,12 +785,14 @@ function UpdateFromManageEngine() {
           />
         ) : (
           <>
-            <Alert
-              type={syncStatus.enabled ? 'success' : 'info'}
-              showIcon
-              message={syncStatus.enabled ? `Automatic sync runs every ${syncStatus.interval_minutes} minutes` : 'API is configured; automatic sync is currently disabled'}
-              description="Only SR numbers that already exist in this tracker are refreshed. Untracked ManageEngine requests are ignored and never created automatically. Local descriptions are never overwritten."
-            />
+            {syncStatus.switch_on && (
+              <Alert
+                type={syncStatus.enabled ? 'success' : 'info'}
+                showIcon
+                message={syncStatus.enabled ? `Automatic sync runs every ${syncStatus.interval_minutes} minutes` : 'API is configured; automatic sync is currently disabled'}
+                description="Only SR numbers that already exist in this tracker are refreshed. Untracked ManageEngine requests are ignored and never created automatically. Local descriptions are never overwritten."
+              />
+            )}
             {syncStatus.last_run && (
               <Row gutter={[12, 12]} style={{ marginTop: 14 }}>
                 {[

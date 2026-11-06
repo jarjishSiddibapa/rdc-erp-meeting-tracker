@@ -167,6 +167,7 @@ export const manageEngineImportAPI = {
   apply: (data) => api.post('/manageengine-import/apply', data),
   syncStatus: () => api.get('/manageengine-import/sync-status', { cacheMs: 5_000 }),
   syncNow: (deep = false) => api.post('/manageengine-import/sync-now', deep ? { deep: true } : {}),
+  setSyncSwitch: (enabled) => api.put('/manageengine-import/sync-switch', { enabled }),
 };
 
 export const contactsAPI = {

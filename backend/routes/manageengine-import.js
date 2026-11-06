@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { getConfig, getSyncStatus, runManageEngineSync } = require('../services/manageengine-sync');
+const { getConfig, getSyncStatus, runManageEngineSync, setSyncSwitch, SWITCHED_OFF_MESSAGE } = require('../services/manageengine-sync');
 
 const router = express.Router();
 router.use(authenticate);
@@ -24,7 +24,22 @@ router.get('/sync-status', async (_req, res, next) => {
 router.post('/sync-now', async (req, res, next) => {
   try {
     const options = req.body?.deep ? { maxPages: getConfig().deepSyncMaxPages } : {};
-    res.json(await runManageEngineSync('manual', options));
+    const result = await runManageEngineSync('manual', options);
+    if (result.paused) return res.status(409).json({ message: SWITCHED_OFF_MESSAGE, paused: true });
+    res.json(result);
+  } catch (error) { next(error); }
+});
+
+// The admin on/off switch. Turning it off stops every automatic and manual sync immediately
+// (no restart, .env untouched) and keeps all previously synced data and last-run details.
+router.put('/sync-switch', async (req, res, next) => {
+  try {
+    if (typeof req.body?.enabled !== 'boolean') {
+      return res.status(400).json({ message: '"enabled" must be true or false' });
+    }
+    await setSyncSwitch(req.body.enabled, req.user.id);
+    console.log(`ManageEngine sync switched ${req.body.enabled ? 'ON' : 'OFF'} by ${req.user.full_name} (user ${req.user.id})`);
+    res.json(await getSyncStatus());
   } catch (error) { next(error); }
 });
 

@@ -96,7 +96,8 @@ and `search`.
 | `POST` | `/api/deloitte-import/parse` | Admin | Read-only PDF preview with report period, page coverage, source ETA diagnostics, review reasons, and duplicate-conflict metadata |
 | `POST` | `/api/deloitte-import/apply` | Admin | Re-resolve current SRs, skip conflicts, and apply safe rows transactionally |
 | `GET` | `/api/manageengine-import/sync-status` | Admin | Configuration and latest run state |
-| `POST` | `/api/manageengine-import/sync-now` | Admin | Start the guarded API synchronization |
+| `POST` | `/api/manageengine-import/sync-now` | Admin | Start the guarded API synchronization; returns 409 while the admin switch is off |
+| `PUT` | `/api/manageengine-import/sync-switch` | Admin | Turn all ManageEngine syncing on or off (`{ "enabled": true\|false }`); returns the sync status |
 | `POST` | `/api/manageengine-import/parse` | Admin | Parse ManageEngine CSV fallback |
 | `POST` | `/api/manageengine-import/apply` | Admin | Close reviewed, already-tracked CSV fallback rows; untracked rows are rejected by design |
 

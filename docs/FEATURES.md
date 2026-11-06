@@ -134,6 +134,7 @@ Two tabs: **Assigned to Analytics** (below) and **Pending with Insights**.
 - Accurate revision count that excludes the initial first-time date assignment.
 - Dynamic ECD columns, pagination, refresh, direct SR details, and Excel export.
 - ManageEngine sync keeps an SR that an admin closed here Closed for 24 hours when ManageEngine still shows it open; after that, ManageEngine wins again and the SR reopens.
+- An admin On/Off switch (Update Tasks → Update from ManageEngine) freezes all ManageEngine syncing: schedule, startup run and manual buttons stop and the sync buttons are hidden, while the last-sync details and all synced data stay as they are. No `.env` change or restart is needed.
 - Tables across the app (Deloitte report, User Management, contacts, reminder history, backup history, Resolution views) have search, column sorting and filters, and open newest first where order matters.
 - Resolution charts are interactive: hover for details, click a month, turnaround bucket, type, technician or matrix cell to list the SRs behind it.
 

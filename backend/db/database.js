@@ -176,6 +176,19 @@ async function createTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
+  // Admin on/off switch for ManageEngine syncing (one row, id = 1). Independent of the .env
+  // credentials: those stay in place, and this switch is the only thing an admin flips to
+  // freeze every automatic and manual sync. Defaults to ON so upgrading changes nothing.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS manageengine_sync_settings (
+      id INT PRIMARY KEY,
+      sync_enabled TINYINT(1) NOT NULL DEFAULT 1,
+      updated_by INT NULL,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+  await pool.query('INSERT IGNORE INTO manageengine_sync_settings (id, sync_enabled) VALUES (1, 1)');
+
   // Name -> email directory for "Pending With" people. Deliberately separate from `users`:
   // most pending_with names (Deloitte-side staff, external contacts) never log into this app
   // at all, and the ones who do often don't match a login account's full_name exactly (e.g.

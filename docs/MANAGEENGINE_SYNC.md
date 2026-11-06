@@ -64,6 +64,17 @@ The exchange script maps the Zoho Accounts region to the matching ServiceDesk Pl
 
 Restart `start-all.bat` after changing `.env`. Open **Update Tasks → Update from ManageEngine** to see configuration status and the latest run. Administrators can start the same guarded synchronization either with **Sync now** there or with **Sync SRs from ManageEngine** on the Service Requests page.
 
+## Admin on/off switch
+
+When a cutoff is needed, administrators can switch synchronization off without touching `.env`: use the **ManageEngine sync** On/Off switch in the *Automatic API sync* card (**Update Tasks → Update from ManageEngine**). While it is off:
+
+- The 30-minute schedule, the daily deep pass, the startup run and both manual buttons all stop. The server also rejects manual requests with HTTP 409, so an old open page cannot start one.
+- **Sync SRs from ManageEngine**, **Deep Sync** and **Sync now** are hidden, and the card shows who switched it off and when.
+- Everything already synced stays untouched: SR data, history, the `manageengine_*` timestamps, the last-run figures on the card, and SR Insights. The CSV fallback is unaffected.
+- A sync that was already running finishes; no new one starts.
+
+The state lives in the `manageengine_sync_settings` table (one row, created and set to ON automatically at startup), so it survives restarts, and `.env` keeps the API credentials as they are. Syncing happens only when the `.env` configuration is complete and enabled **and** this switch is on. Switching back on does not run a sync immediately; the next scheduled or manual run picks up.
+
 ## Production checks
 
 1. Back up MySQL.
