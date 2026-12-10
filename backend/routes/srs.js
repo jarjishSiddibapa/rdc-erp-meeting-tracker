@@ -160,6 +160,32 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Every comment and every field change of one category, for the Excel export: the list only carries the latest
+// comment, but a complete export needs the full discussion and timeline. Two bulk queries instead of one per SR.
+router.get('/export/related', async (req, res, next) => {
+  try {
+    const { category } = req.query;
+    if (!['SR', 'Digitization'].includes(category)) return res.status(400).json({ message: 'Invalid category' });
+    const [[comments], [history]] = await Promise.all([
+      pool.query(`
+        SELECT c.sr_id, c.comment, c.commented_at, u.full_name AS commented_by_name
+        FROM sr_comments c
+        JOIN srs s ON s.id = c.sr_id AND s.is_deleted = 0 AND s.category = ?
+        LEFT JOIN users u ON c.commented_by = u.id
+        WHERE c.is_deleted = 0 ORDER BY c.sr_id, c.commented_at ASC, c.id ASC
+      `, [category]),
+      pool.query(`
+        SELECT h.sr_id, h.field_changed, h.old_value, h.new_value, h.changed_at, u.full_name AS changed_by_name
+        FROM sr_history h
+        JOIN srs s ON s.id = h.sr_id AND s.is_deleted = 0 AND s.category = ?
+        LEFT JOIN users u ON h.changed_by = u.id
+        WHERE h.is_deleted = 0 ORDER BY h.sr_id, h.changed_at ASC, h.id ASC
+      `, [category]),
+    ]);
+    res.json({ comments, history });
+  } catch (e) { next(e); }
+});
+
 // Get single SR
 router.get('/:id', async (req, res, next) => {
   try {

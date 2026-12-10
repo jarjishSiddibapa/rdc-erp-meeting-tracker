@@ -228,6 +228,8 @@ Chronological, most-recent-relevant-first, for context on *why* rather than just
   hidden, an amber notice names who switched it off, and last-run figures and all synced data stay. A run already in
   flight finishes. Switching on does not sync immediately.
 
+- **Complete Excel exports** — every export is built with `utils/sheetTools.js` (`rowsToSheet`: content-fit column widths, header row kept when empty, cells trimmed under Excel's limit). Every date in every export is a real Excel date cell, never text: wrap the value in `excelDate` / `excelDateTime` / `excelMonth` (or `excelDateIfDate` for mixed columns such as change-history old/new values) from `sheetTools.js`, and `rowsToSheet` writes it as a serial with a day-first format (`dd-mmm-yyyy`, `dd-mmm-yyyy hh:mm AM/PM`, `mmm yyyy`) built from the same local wall-clock time the UI shows. SR/Digitization export = every field + `All Comments` + `Change History` sheets from `GET /srs/export/related`; Reports export = all Deloitte-assigned SRs matching the filters + `Revision history` + `Chart data`; both SR Insights exports carry a Summary (with the filters applied) and the underlying SRs/periods. The SR list's Total tile now means every SR including closed (`filters.includeClosed`); the list otherwise opens active-only, with a hint line.
+
 - **24-hour hold on manual closes (ManageEngine sync)** — an admin can close an SR here before the technician has
   closed it in ManageEngine (e.g. just before a meeting). For 24 hours after that manual close the sync keeps the SR
   Closed even though ManageEngine still shows it open; every other field keeps refreshing. After 24 hours, if
@@ -341,7 +343,7 @@ Chronological, most-recent-relevant-first, for context on *why* rather than just
   what's open); auto-refresh after closing an SR; the "(Unassigned)" Pending-With row made
   clickable so blank-Pending-With SRs can be found and fixed.
 - **Reports page / Assigned-to-Deloitte tracking** — Reports and SR Insights are both admin-only (sidebar `adminOnly`
-  plus `requireRole('admin')` on `/api/reports` and `/api/resolution-insights`); the report is now a "times the closure date was changed" bar chart
+  plus `requireRole('admin')` on `/api/reports` and `/api/resolution-insights`); the report is now a "times the closure date was revised" bar chart
   only (`components/EcdChangesChart.jsx`, built from the report's `change_count`); the detailed table was removed on
   request. SR-raised window and status filters narrow the chart, clicking a bar opens a drawer listing those SRs,
   "Download chart" saves a PNG and "Download details (Excel)" exports the SRs the chart covers with every closure date.

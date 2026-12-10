@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { Table, Tag, Button, Typography, Tooltip } from 'antd';
 import { formatDuration, toDays, compareNullable } from '../utils/duration';
 import { paginationConfig } from '../utils/pagination';
+import { excelDate, excelDateTime } from '../utils/sheetTools';
 import TableSearch from './ui/TableSearch';
 import { matchesSearch, filtersFrom } from '../utils/tableTools';
 
@@ -25,12 +26,14 @@ export function recordsToSheet(records) {
     'Internal/External': r.scope || '',
     Type: r.type || '',
     Status: r.status,
-    'Raised (ManageEngine)': r.created_at ? dayjs(r.created_at).format('DD-MMM-YYYY hh:mm A') : '',
-    'Closed (ManageEngine)': r.closed_at ? dayjs(r.closed_at).format('DD-MMM-YYYY hh:mm A') : '',
+    'Pending With': r.pending_with || '',
+    'Created By': r.created_by_name || '',
+    'Raised (ManageEngine)': excelDateTime(r.created_at),
+    'Closed (ManageEngine)': excelDateTime(r.closed_at),
     'Turnaround (days)': toDays(r.tat_minutes) ?? '',
     'Turnaround': r.tat_minutes === null ? '' : formatDuration(r.tat_minutes),
     'Open for (days)': toDays(r.age_minutes) ?? '',
-    'Expected closure': r.expected_closure_date ? dayjs(r.expected_closure_date).format('DD-MMM-YYYY') : '',
+    'Expected closure': excelDate(r.expected_closure_date),
     Overdue: r.overdue ? 'Yes' : '',
     'Time precision': r.exact ? 'Exact' : 'Date only',
   }));

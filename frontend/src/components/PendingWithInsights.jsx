@@ -8,12 +8,13 @@ import TableSearch from './ui/TableSearch';
 import useSRDetailPanel from './useSRDetailPanel';
 import { STATUS_COLORS } from './ResolutionRecordsTable';
 import {
-  DEFAULT_FILTERS, PRESETS, filtersToParams, Kpi, KpiGrid, Panel, DistributionBars, BarCell, TrendChart, monthLabel,
+  DEFAULT_FILTERS, PRESETS, filtersToParams, describeFilters, Kpi, KpiGrid, Panel, DistributionBars, BarCell, TrendChart, monthLabel,
 } from './ResolutionWidgets';
 import { formatDuration, toDays, compareNullable } from '../utils/duration';
 import { exportWorkbook } from '../utils/resolutionExport';
 import { paginationConfig } from '../utils/pagination';
 import { matchesSearch, filtersFrom } from '../utils/tableTools';
+import { excelDate, excelDateTime, excelMonth } from '../utils/sheetTools';
 
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -30,19 +31,26 @@ function outcomeOf(hold) {
 
 const OUTCOME_COLORS = { 'With them now': 'gold', 'Handed over': 'blue', 'SR closed': 'green', Cleared: 'default' };
 
+// In Excel the same midnight rule applies: a plain date cell, or a date-and-time cell.
+const excelWhen = v => (String(v).endsWith('00:00:00') ? excelDate(v) : excelDateTime(v));
+
+const HOLD_HEADERS = ['SR No', 'Description', 'Pending with', 'From', 'Start note', 'To', 'Time held (days)', 'Time held', 'Outcome', 'Handed to', 'Handed from', 'SR status', 'Expected closure', 'Overdue'];
+
 function holdsToSheet(holds) {
   return holds.map(h => ({
     'SR No': h.sr_number,
     Description: h.description || '',
     'Pending with': h.holder,
-    From: h.start ? `${when(h.start)}${h.estimated ? ' (estimated)' : ''}` : 'Not recorded',
-    To: h.ongoing ? 'Now' : when(h.end),
+    From: h.start ? excelWhen(h.start) : '',
+    'Start note': !h.start ? 'Not recorded' : h.estimated ? 'Estimated' : '',
+    To: h.ongoing ? '' : excelWhen(h.end),
     'Time held (days)': toDays(h.minutes) ?? '',
     'Time held': h.minutes === null ? '' : formatDuration(h.minutes),
     Outcome: outcomeOf(h),
     'Handed to': h.handed_to || '',
+    'Handed from': h.handed_from || '',
     'SR status': h.status,
-    'Expected closure': h.expected_closure_date ? dayjs(h.expected_closure_date).format('DD-MMM-YYYY') : '',
+    'Expected closure': excelDate(h.expected_closure_date),
     Overdue: h.overdue ? 'Yes' : '',
   }));
 }
@@ -244,19 +252,43 @@ export default function PendingWithInsights() {
     },
   ], [maxAvgNow, maxAvgHold, holdsOf]);
 
+  // Everything on the page in one workbook: the headline figures, one row per person, both duration charts, the
+  // month-by-month trend, and every period an SR sat with someone (the figures are built from these rows).
   function handleExport() {
     if (!data) return;
+    const t = data.summary;
+    const bucketRows = list => list.map(b => ({ 'Time held': b.label, Periods: b.count, 'Share (%)': b.pct ?? '' }));
     exportWorkbook('Pending_with_Insights', [
+      {
+        name: 'Summary',
+        headers: ['Measure', 'Value'],
+        rows: [
+          ['Filters applied', describeFilters(filters, 'Periods ended', 'People')],
+          ['SRs held by someone (ever, in range)', t.srs_held], ['Pending with someone now', t.holding_now], ['Overdue now', t.overdue_now],
+          ['Average wait so far (days)', toDays(t.avg_age_minutes) ?? ''], ['Longest wait now (days)', toDays(t.oldest_minutes) ?? ''],
+          ['Longest wait: SR', t.oldest_sr ?? ''], ['Longest wait: with', t.oldest_holder ?? ''],
+          ['Finished periods', t.completed], ['Finished periods with a known start', t.timed], ['Finished periods without a known start (Not timed)', t.unknown_start],
+          ['Average time held (days)', toDays(t.avg_minutes) ?? ''], ['Median (days)', toDays(t.median_minutes) ?? ''], ['Longest (days)', toDays(t.max_minutes) ?? ''],
+          ['Report generated', excelDateTime(data.generated_at)],
+        ].map(([Measure, Value]) => ({ Measure, Value })),
+      },
       {
         name: 'By person',
         rows: data.people.map(p => ({
           Person: p.key, 'With them now': p.holding_now, Overdue: p.overdue_now,
-          'Average wait so far (days)': toDays(p.avg_age_minutes) ?? '', 'Longest wait now (days)': toDays(p.oldest_minutes) ?? '',
-          'SRs held': p.srs_held, 'Finished periods': p.completed, 'Average time held (days)': toDays(p.avg_minutes) ?? '',
+          'Average wait so far (days)': toDays(p.avg_age_minutes) ?? '', 'Longest wait now (days)': toDays(p.oldest_minutes) ?? '', 'Longest wait: SR': p.oldest_sr ?? '',
+          'SRs held': p.srs_held, 'Finished periods': p.completed, 'Finished periods timed': p.timed, 'Average time held (days)': toDays(p.avg_minutes) ?? '',
           'Median (days)': toDays(p.median_minutes) ?? '', 'Longest (days)': toDays(p.max_minutes) ?? '', 'Not timed': p.unknown_start,
         })),
       },
-      { name: 'All periods', rows: holdsToSheet(data.holds) },
+      {
+        name: 'By month',
+        rows: data.trend.map(m => ({ Month: excelMonth(m.key), 'Periods finished': m.count, 'Average time held (days)': toDays(m.avg_minutes) ?? '', 'Median (days)': toDays(m.median_minutes) ?? '' })),
+        headers: ['Month', 'Periods finished', 'Average time held (days)', 'Median (days)'],
+      },
+      { name: 'Held so far', rows: bucketRows(data.current_distribution), headers: ['Time held', 'Periods', 'Share (%)'] },
+      { name: 'Finished periods', rows: bucketRows(data.completed_distribution), headers: ['Time held', 'Periods', 'Share (%)'] },
+      { name: 'All periods', rows: holdsToSheet(data.holds), headers: HOLD_HEADERS },
     ]);
   }
 

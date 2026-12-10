@@ -13,8 +13,10 @@ export function formatDuration(minutes) {
     const rem = m % 60;
     return rem ? `${h}h ${rem}m` : `${h}h`;
   }
-  const d = Math.floor(m / DAY);
-  const h = Math.round((m % DAY) / 60);
+  let d = Math.floor(m / DAY);
+  let h = Math.round((m % DAY) / 60);
+  // 23h 40m rounds to 24h, which is the next day, not "24h".
+  if (h === 24) { d += 1; h = 0; }
   if (d >= 30) return `${d}d`;
   return h ? `${d}d ${h}h` : `${d}d`;
 }

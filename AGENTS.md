@@ -298,7 +298,7 @@ Most-recent-relevant-first:
 - **Reports page / Assigned-to-Deloitte tracking** — Reports and SR Insights are both admin-only (sidebar `adminOnly`
   plus `requireRole('admin')` on `/api/reports` and `/api/resolution-insights`). `srs.assigned_to` column, ECD-history
   report, wheel-scroll fixed to only pan horizontally on Shift+wheel. The report is now only a
-  "times the closure date was changed" bar chart (`components/EcdChangesChart.jsx`, from `change_count`; the detailed
+  "times the closure date was revised" bar chart (`components/EcdChangesChart.jsx`, from `change_count`; the detailed
   table was removed on request). SR-raised window and status narrow it, clicking a bar opens a drawer of those SRs,
   and the page offers "Download chart" (PNG) and "Download details (Excel)" (the SRs the chart covers).
 - **Login-page input stutter fix** — mirror-div caret tracking was forcing synchronous

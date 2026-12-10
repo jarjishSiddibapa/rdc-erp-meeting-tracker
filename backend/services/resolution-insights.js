@@ -96,6 +96,7 @@ function shapeRecord(row, now) {
     type: row.type || null,
     status: row.status,
     created_by_name: row.created_by_name || null,
+    pending_with: row.pending_with || null,
     created_at: createdAt,
     closed_at: resolved ? closedAt : null,
     resolved,
@@ -111,7 +112,7 @@ function shapeRecord(row, now) {
 async function loadRecords() {
   const [[clock]] = await pool.query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS now");
   const [rows] = await pool.query(`
-    SELECT id, sr_number, description, assigned_to, scope, type, status, created_by_name,
+    SELECT id, sr_number, description, assigned_to, scope, type, status, created_by_name, pending_with,
            creation_date, closed_date, expected_closure_date,
            manageengine_created_at, manageengine_closed_at, manageengine_status,
            (SELECT MAX(h.changed_at) FROM sr_history h

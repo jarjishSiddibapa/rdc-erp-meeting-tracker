@@ -143,6 +143,7 @@ export const srAPI = {
   filterOptions: (category) => api.get('/srs/meta/options', { params: { category }, cacheMs: 60_000 }),
   distinctValues: (category, field) => api.get('/srs/meta/distinct', { params: { category, field }, cacheMs: 60_000 }),
   addComment: (id, comment) => api.post(`/srs/${id}/comments`, { comment }),
+  exportRelated: (category) => api.get('/srs/export/related', { params: { category } }),
 };
 
 export const statsAPI = {

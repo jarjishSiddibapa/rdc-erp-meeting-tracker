@@ -21,7 +21,7 @@ router.get('/assigned-to-ecd', async (req, res, next) => {
     const dateField = category === 'Digitization' ? 'target_date' : 'expected_closure_date';
 
     const [srs] = await pool.execute(`
-      SELECT id, sr_number, creation_date, status, ${dateField} AS current_ecd,
+      SELECT id, sr_number, description, type, creation_date, status, assigned_to, pending_with, closed_date, ${dateField} AS current_ecd,
         (SELECT c.comment FROM sr_comments c WHERE c.sr_id = srs.id AND c.is_deleted = 0 ORDER BY c.commented_at DESC LIMIT 1) as last_comment,
         (SELECT c.commented_at FROM sr_comments c WHERE c.sr_id = srs.id AND c.is_deleted = 0 ORDER BY c.commented_at DESC LIMIT 1) as last_comment_at
       FROM srs
@@ -33,10 +33,10 @@ router.get('/assigned-to-ecd', async (req, res, next) => {
 
     const srIds = srs.map(s => s.id);
     const [historyRows] = await pool.query(`
-      SELECT sr_id, old_value, new_value, changed_at
-      FROM sr_history
-      WHERE sr_id IN (${srIds.map(() => '?').join(',')}) AND field_changed = ? AND is_deleted = 0
-      ORDER BY sr_id, changed_at ASC
+      SELECT h.sr_id, h.old_value, h.new_value, h.changed_at, u.full_name AS changed_by_name
+      FROM sr_history h LEFT JOIN users u ON h.changed_by = u.id
+      WHERE h.sr_id IN (${srIds.map(() => '?').join(',')}) AND h.field_changed = ? AND h.is_deleted = 0
+      ORDER BY h.sr_id, h.changed_at ASC, h.id ASC
     `, [...srIds, dateField]);
 
     const historyBySr = new Map();
@@ -70,10 +70,18 @@ router.get('/assigned-to-ecd', async (req, res, next) => {
         id: sr.id,
         sr_number: sr.sr_number,
         sr_date: sr.creation_date,
+        description: sr.description,
+        type: sr.type,
+        assigned_to: sr.assigned_to,
+        pending_with: sr.pending_with,
+        closed_date: sr.closed_date,
+        current_ecd: sr.current_ecd,
         status: sr.status,
         last_comment: sr.last_comment,
         last_comment_at: sr.last_comment_at,
         ecd_sequence: sequence,
+        // Every recorded change of the date, for the Excel export's revision-history sheet.
+        ecd_changes: hist.map(h => ({ from: h.old_value, to: h.new_value, changed_at: h.changed_at, changed_by: h.changed_by_name })),
         change_count: changeCount,
       };
     });

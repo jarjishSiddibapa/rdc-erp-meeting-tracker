@@ -202,7 +202,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   const [pendingWithOptions, setPendingWithOptions] = useState([]);
   const [assignedToOptions, setAssignedToOptions] = useState([]);
 
-  const [filters, setFilters] = useState({ status: '', overdue: false, scope: '', type: '', pendingWith: initialPendingWith, assignedTo: '', search: initialSearch, sortField: '', sortOrder: '' });
+  const [filters, setFilters] = useState({ status: '', overdue: false, includeClosed: false, scope: '', type: '', pendingWith: initialPendingWith, assignedTo: '', search: initialSearch, sortField: '', sortOrder: '' });
   const [pagination, setPagination] = useState({ page: 1, limit: 20 });
   const [searchText, setSearchText] = useState(initialSearch);
   const [colWidths, setColWidths] = useState({});
@@ -236,7 +236,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
     try {
       const params = { category, page: pagination.page, limit: pagination.limit };
       // Active-only mode: lock status filter to non-closed values
-      if (excludeClosed && !filters.status && !filters.overdue) params.excludeClosed = 'true';
+      if (excludeClosed && !filters.status && !filters.overdue && !filters.includeClosed) params.excludeClosed = 'true';
       if (filters.status) params.status = filters.status;
       if (filters.overdue) params.overdue = 'true';
       if (filters.scope) params.scope = filters.scope;
@@ -387,7 +387,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
     setExporting(true);
     try {
       const params = { category, limit: 100000, page: 1 };
-      if (excludeClosed && !filters.status && !filters.overdue) params.excludeClosed = 'true';
+      if (excludeClosed && !filters.status && !filters.overdue && !filters.includeClosed) params.excludeClosed = 'true';
       if (filters.status) params.status = filters.status;
       if (filters.overdue) params.overdue = 'true';
       if (filters.scope) params.scope = filters.scope;
@@ -396,12 +396,13 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       if (filters.assignedTo) params.assignedTo = filters.assignedTo;
       if (filters.search) params.search = filters.search;
       if (filters.sortField) { params.sortField = filters.sortField; params.sortOrder = filters.sortOrder; }
-      const res = await srAPI.list(params);
+      const [res, related] = await Promise.all([srAPI.list(params), srAPI.exportRelated(category)]);
       if (!res.data.data.length) { message.info('No data to export'); return; }
       // xlsx is a 421KB dependency only Export actually needs — dynamic-imported here so it
       // doesn't load on every SR-page visit, only when someone actually clicks Export.
       const { exportSRsToExcel } = await import('../utils/exportExcel');
-      exportSRsToExcel(category, res.data.data);
+      exportSRsToExcel(category, res.data.data, related.data);
+      message.success(`Exported ${res.data.data.length} ${res.data.data.length === 1 ? 'row' : 'rows'}, with every comment and change`);
     } catch { message.error('Failed to export'); }
     finally { setExporting(false); }
   }
@@ -477,12 +478,12 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   }), [rawColumns, colWidths]);
 
   const isDigitization = category === 'Digitization';
-  const hasActiveFilters = !!(filters.status || filters.overdue || filters.scope || filters.type || filters.pendingWith || filters.assignedTo || filters.search || filters.sortField);
+  const hasActiveFilters = !!(filters.status || filters.includeClosed || filters.overdue || filters.scope || filters.type || filters.pendingWith || filters.assignedTo || filters.search || filters.sortField);
 
   function handleClearFilters() {
     clearTimeout(searchDebounceRef.current);
     setSearchText('');
-    setFilters(f => ({ ...f, status: '', overdue: false, scope: '', type: '', pendingWith: '', assignedTo: '', search: '', sortField: '', sortOrder: '' }));
+    setFilters(f => ({ ...f, status: '', overdue: false, includeClosed: false, scope: '', type: '', pendingWith: '', assignedTo: '', search: '', sortField: '', sortOrder: '' }));
   }
 
   return (
@@ -490,7 +491,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       {/* Stats strip — every status bucket gets its own tile (so nothing is invisible, e.g.
           a whole "Pending with User" caseload no longer hides inside an undifferentiated
           Total), plus Overdue as a distinct, genuinely actionable metric. Click a tile to
-          filter the table by that status (or by Overdue); click Total to clear both. */}
+          filter the table by that status (or by Overdue); click Total to list every SR, closed included. */}
       {stats && (
         <Reveal>
           <Row gutter={[10, 10]} style={{ marginBottom: 14 }}>
@@ -499,14 +500,17 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
               ...STATUS_VALUES.map(s => ({ label: s, value: stats[STATUS_STAT_KEY[s]], color: STATUS_TILE_COLORS[s], kind: 'status', statusValue: s })),
               { label: 'Overdue', value: stats.overdue, color: '#cf1322', kind: 'overdue' },
             ].map(s => {
-              const active = s.kind === 'overdue' ? filters.overdue : (!filters.overdue && filters.status === s.statusValue);
+              // Total means every SR, closed included; the list opens active-only, so no tile is lit until one is chosen.
+              const active = s.kind === 'overdue' ? filters.overdue
+                : s.statusValue === '' ? (!filters.overdue && !filters.status && filters.includeClosed)
+                  : (!filters.overdue && filters.status === s.statusValue);
               return (
                 <Col key={s.label} xs={12} sm={8} md={6} lg={3}>
                   <Card
                     size="small"
                     className="shadow-soft"
                     onClick={() => setFilters(f => (
-                      s.kind === 'overdue' ? { ...f, status: '', overdue: true } : { ...f, status: s.statusValue, overdue: false }
+                      s.kind === 'overdue' ? { ...f, status: '', overdue: true, includeClosed: false } : { ...f, status: s.statusValue, overdue: false, includeClosed: s.statusValue === '' }
                     ))}
                     style={{
                       textAlign: 'center', background: s.color, border: 'none', cursor: 'pointer', borderRadius: 10,
@@ -523,6 +527,11 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
               );
             })}
           </Row>
+          {excludeClosed && !filters.status && !filters.overdue && !filters.includeClosed && stats.closed > 0 && (
+            <div style={{ margin: '-6px 0 10px', fontSize: 12, color: '#8c8c8c' }}>
+              Showing active {isDigitization ? 'projects' : 'SRs'} only. Click Total to include the {stats.closed} closed.
+            </div>
+          )}
         </Reveal>
       )}
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import dayjs from 'dayjs';
 import { Typography, Table, Tag, Button, Drawer, Grid, message, Space, Tooltip } from 'antd';
 import { ReloadOutlined, DownloadOutlined } from '@ant-design/icons';
 import { resolutionAPI } from '../services/api';
@@ -8,10 +9,11 @@ import ResolutionDrilldown from '../components/ResolutionDrilldown';
 import { byDimension, byBucket } from '../utils/drill';
 import useSRDetailPanel from '../components/useSRDetailPanel';
 import {
-  DEFAULT_FILTERS, FilterBar, filtersToParams, SummaryKpis, Panel, TrendChart, DistributionBars, BarCell, monthLabel,
+  DEFAULT_FILTERS, FilterBar, filtersToParams, describeFilters, SummaryKpis, Panel, TrendChart, DistributionBars, BarCell, monthLabel,
 } from '../components/ResolutionWidgets';
 import { formatDuration, formatPct, toDays, compareNullable } from '../utils/duration';
 import { exportWorkbook } from '../utils/resolutionExport';
+import { excelDateTime, excelMonth } from '../utils/sheetTools';
 import { paginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
 import { matchesSearch } from '../utils/tableTools';
@@ -77,7 +79,7 @@ function TechnicianDrawer({ name, filters, onClose, openSR }) {
         <div style={{ display: 'grid', gap: 16 }}>
           <SummaryKpis summary={data.summary} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
-            <Panel title="Month by month"><TrendChart rows={data.trend} onSelect={row => setDrill({ title: `Closed in ${monthLabel(row.key)}`, predicate: byDimension('month', row.key) })} /></Panel>
+            <Panel title="SR closed per month"><TrendChart xLabel="Monthly closed SRs" rows={data.trend} onSelect={row => setDrill({ title: `Closed in ${monthLabel(row.key)}`, predicate: byDimension('month', row.key) })} /></Panel>
             <Panel title="How long their SRs take"><DistributionBars data={data.distribution} onSelect={b => setDrill({ title: `Took ${b.label.toLowerCase()} to close`, predicate: byBucket(b) })} /></Panel>
           </div>
           {data.types.length > 0 && (
@@ -109,6 +111,7 @@ export default function AssignedToAnalytics() {
   const [selected, setSelected] = useState(null);
   const [techSearch, setTechSearch] = useState('');
   const [drill, setDrill] = useState(null);
+  const [exporting, setExporting] = useState(false);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -189,28 +192,62 @@ export default function AssignedToAnalytics() {
     { title: 'Oldest open', dataIndex: 'open_oldest_minutes', width: 110, sorter: (a, b) => compareNullable(a.open_oldest_minutes, b.open_oldest_minutes), render: formatDuration },
   ], [maxAvg, scopeByName]);
 
-  function handleExport() {
+  // Everything on the page in one workbook: the headline figures, each breakdown, the distribution and the SRs
+  // behind all of it (the same filters, open and closed), so every number can be traced to its SRs.
+  async function handleExport() {
     if (!data) return;
-    exportWorkbook('Resolution_Insights', [
-      {
-        name: 'By technician',
-        rows: data.technicians.map(t => ({
-          Technician: t.key, 'Internal/External': scopeByName.get(t.key) || '',
-          'Assigned to (SRs)': t.assigned, 'SRs closed': t.closed, 'Average (days)': toDays(t.avg_minutes) ?? '', 'Median (days)': toDays(t.median_minutes) ?? '',
-          'Fastest (days)': toDays(t.min_minutes) ?? '', 'Slowest (days)': toDays(t.max_minutes) ?? '',
-          'Closed within 3 days (%)': t.within_3d_pct ?? '', 'Open now': t.open, Overdue: t.overdue, 'Waiting on user': t.waiting_on_user,
-          'Oldest open (days)': toDays(t.open_oldest_minutes) ?? '',
-        })),
-      },
-      {
-        name: 'By month',
-        rows: data.trend.map(t => ({ Month: t.key, 'SRs closed': t.closed, 'Average (days)': toDays(t.avg_minutes) ?? '', 'Median (days)': toDays(t.median_minutes) ?? '' })),
-      },
-      {
-        name: 'By type',
-        rows: data.types.map(t => ({ Type: t.key, 'SRs closed': t.closed, 'Average (days)': toDays(t.avg_minutes) ?? '', 'Median (days)': toDays(t.median_minutes) ?? '', Open: t.open })),
-      },
-    ]);
+    setExporting(true);
+    try {
+      const params = filtersToParams(filters);
+      const records = (await resolutionAPI.records({ ...params, state: 'all' })).data.records;
+      const f = data.summary;
+      const figures = (label, t) => ({
+        [label]: label === 'Month' ? excelMonth(t.key) : t.key, 'SRs closed': t.closed, 'Average (days)': toDays(t.avg_minutes) ?? '', 'Median (days)': toDays(t.median_minutes) ?? '',
+        'Fastest (days)': toDays(t.min_minutes) ?? '', 'Slowest (days)': toDays(t.max_minutes) ?? '', 'Closed within 3 days (%)': t.within_3d_pct ?? '',
+        'Open now': t.open, Overdue: t.overdue, 'Waiting on user': t.waiting_on_user,
+      });
+      await exportWorkbook('Resolution_Insights', [
+        {
+          name: 'Summary',
+          headers: ['Measure', 'Value'],
+          rows: [
+            ['Filters applied', describeFilters(filters)],
+            ['SRs closed', f.closed], ['Average time to close (days)', toDays(f.avg_minutes) ?? ''], ['Median (days)', toDays(f.median_minutes) ?? ''],
+            ['90th percentile (days)', toDays(f.p90_minutes) ?? ''], ['Fastest (days)', toDays(f.min_minutes) ?? ''], ['Fastest SR', f.fastest_sr ?? ''],
+            ['Slowest (days)', toDays(f.max_minutes) ?? ''], ['Slowest SR', f.slowest_sr ?? ''],
+            ['Closed within 1 day (%)', f.within_1d_pct ?? ''], ['Closed within 3 days (%)', f.within_3d_pct ?? ''], ['Closed within 7 days (%)', f.within_7d_pct ?? ''],
+            ['Closed with exact ManageEngine times', f.exact_count], ['Closed with date-only times', f.unconfirmed_count],
+            ['Assigned (SRs)', f.assigned], ['Open now', f.open], ['Average age of open SRs (days)', toDays(f.open_avg_age_minutes) ?? ''],
+            ['Oldest open (days)', toDays(f.open_oldest_minutes) ?? ''], ['Overdue', f.overdue], ['On hold', f.on_hold], ['Waiting on user', f.waiting_on_user],
+            ['Report generated', excelDateTime(data.generated_at)],
+          ].map(([Measure, Value]) => ({ Measure, Value })),
+        },
+        {
+          name: 'By technician',
+          rows: data.technicians.map(t => ({
+            Technician: t.key, 'Internal/External': scopeByName.get(t.key) || '',
+            'Assigned to (SRs)': t.assigned, 'SRs closed': t.closed, 'Average (days)': toDays(t.avg_minutes) ?? '', 'Median (days)': toDays(t.median_minutes) ?? '',
+            '90th percentile (days)': toDays(t.p90_minutes) ?? '', 'Fastest (days)': toDays(t.min_minutes) ?? '', 'Fastest SR': t.fastest_sr ?? '',
+            'Slowest (days)': toDays(t.max_minutes) ?? '', 'Slowest SR': t.slowest_sr ?? '',
+            'Closed within 3 days (%)': t.within_3d_pct ?? '', 'Open now': t.open, Overdue: t.overdue, 'On hold': t.on_hold, 'Waiting on user': t.waiting_on_user,
+            'Oldest open (days)': toDays(t.open_oldest_minutes) ?? '',
+          })),
+        },
+        { name: 'By month', rows: data.trend.map(t => figures('Month', t)) },
+        { name: 'By type', rows: data.types.map(t => figures('Type', t)) },
+        { name: 'By internal-external', rows: (data.scopes || []).map(t => figures('Internal/External', t)) },
+        {
+          name: 'Duration of SRs',
+          headers: ['Closed within', 'SRs', 'Share (%)'],
+          rows: data.distribution.map(b => ({ 'Closed within': b.label, SRs: b.count, 'Share (%)': b.pct ?? '' })),
+        },
+        { name: 'All SRs', rows: recordsToSheet(records) },
+      ]);
+    } catch {
+      message.error('Failed to export');
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -226,7 +263,7 @@ export default function AssignedToAnalytics() {
           </div>
           <Space>
             <Button icon={<ReloadOutlined />} onClick={load} loading={loading} title="Refresh" />
-            <Button icon={<DownloadOutlined />} disabled={!data} onClick={handleExport}>Export Excel</Button>
+            <Button icon={<DownloadOutlined />} disabled={!data} loading={exporting} onClick={handleExport}>Export Excel</Button>
           </Space>
         </div>
 
@@ -251,8 +288,8 @@ export default function AssignedToAnalytics() {
             </Panel>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 16 }}>
-              <Panel title="Month by month"><TrendChart rows={data.trend} onSelect={row => setDrill({ title: `Closed in ${monthLabel(row.key)}`, predicate: byDimension('month', row.key) })} /></Panel>
-              <Panel title="How long SRs take"><DistributionBars data={data.distribution} onSelect={b => setDrill({ title: `Took ${b.label.toLowerCase()} to close`, predicate: byBucket(b) })} /></Panel>
+              <Panel title="SR closed per month"><TrendChart xLabel="Monthly closed SRs" rows={data.trend} onSelect={row => setDrill({ title: `Closed in ${monthLabel(row.key)}`, predicate: byDimension('month', row.key) })} /></Panel>
+              <Panel title="Duration of SRs till closure"><DistributionBars data={data.distribution} onSelect={b => setDrill({ title: `Took ${b.label.toLowerCase()} to close`, predicate: byBucket(b) })} /></Panel>
             </div>
 
             <Panel title="By type of request">

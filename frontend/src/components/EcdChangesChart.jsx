@@ -6,19 +6,21 @@ const { Text } = Typography;
 
 const BRAND_DARK = '#048a17';
 
-// How many SRs had their closure date changed once, twice, ... n times. One bar per change count from 0 up to the
-// most any SR has had, so a gap (nobody changed it exactly 7 times) is visible rather than skipped. Hover a bar for
-// the split by open/closed; click it (or press Enter) to select that count - the caller narrows its table to those
-// SRs. Clicking the selected bar again clears the selection.
+// How many SRs had their closure date revised once, twice, ... n times. One bar per revision count that at least one SR
+// has: SRs never revised (0) and counts nobody has reached (e.g. 8, 9, 10) get no bar. Hover a bar for the split by
+// open/closed; click it (or press Enter) to select that count - the caller narrows its table to those SRs. Clicking the
+// selected bar again clears the selection.
 export function bucketByChanges(rows) {
-  const max = rows.reduce((m, r) => Math.max(m, r.change_count || 0), 0);
-  const buckets = Array.from({ length: max + 1 }, (_, changes) => ({ changes, count: 0, open: 0, closed: 0 }));
+  const byCount = new Map();
   for (const r of rows) {
-    const b = buckets[r.change_count || 0];
+    const changes = r.change_count || 0;
+    if (changes < 1) continue;
+    const b = byCount.get(changes) || { changes, count: 0, open: 0, closed: 0 };
     b.count += 1;
     if (r.status === 'Closed') b.closed += 1; else b.open += 1;
+    byCount.set(changes, b);
   }
-  return buckets;
+  return [...byCount.values()].sort((a, b) => a.changes - b.changes);
 }
 
 const plural = (n, one, many) => (n === 1 ? one : many);
@@ -68,7 +70,8 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
   const [ref, measured] = useElementWidth();
   const [active, setActive] = useState(null);
   const buckets = useMemo(() => bucketByChanges(rows), [rows]);
-  const total = rows.length;
+  const total = buckets.reduce((n, b) => n + b.count, 0);
+  const neverRevised = rows.length - total;
   const most = useMemo(() => rows.reduce((top, r) => ((r.change_count || 0) > (top?.change_count || 0) ? r : top), null), [rows]);
 
   const W = Math.max(280, measured || 560), H = 260, L = 44, R = 10, T = 24, B = 52;
@@ -82,19 +85,23 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
   const hovered = active !== null ? buckets[active] : null;
   const pick = b => { if (b.count > 0) onSelect(selected === b.changes ? null : b.changes); };
 
-  if (!total) return <Text type="secondary">No SRs match these filters.</Text>;
+  if (!rows.length) return <Text type="secondary">No SRs match these filters.</Text>;
+  if (!total) return <Text type="secondary">None of the {rows.length} {plural(rows.length, 'SR', 'SRs')} matching these filters has had its closure date revised.</Text>;
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <svg ref={svgRef} width={W} height={H} style={{ display: 'block' }} role="group" aria-label="Number of SRs by how many times the closure date changed">
+      <Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 8 }}>
+        Number of SRs (SR count) against how many times their closure date was revised. Data tracked since August 2026 till today.
+      </Text>
+      <svg ref={svgRef} width={W} height={H} style={{ display: 'block' }} role="group" aria-label="Number of SRs by how many times the closure date was revised">
         {[0, 0.5, 1].map(f => (
           <g key={f}>
             <line x1={L} x2={W - R} y1={T + innerH * (1 - f)} y2={T + innerH * (1 - f)} stroke="#eef0ef" />
             <text x={L - 6} y={T + innerH * (1 - f) + 4} textAnchor="end" fontSize="11" fill="#8c8c8c">{Math.round(maxCount * f * 10) / 10}</text>
           </g>
         ))}
-        <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>SRs</text>
-        <text x={L + innerW / 2} y={H - 4} fontSize="11" fill="#8c8c8c" textAnchor="middle">Times the closure date was changed</text>
+        <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>SR count</text>
+        <text x={L + innerW / 2} y={H - 4} fontSize="11" fill="#8c8c8c" textAnchor="middle">Count of date revisions</text>
         {buckets.map((b, i) => {
           const top = y(b.count);
           const on = active === i;
@@ -105,7 +112,7 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
             <g
               key={b.changes} tabIndex={clickable ? 0 : undefined} role={clickable ? 'button' : undefined}
               aria-pressed={clickable ? chosen : undefined}
-              aria-label={`${b.changes} ${plural(b.changes, 'change', 'changes')}: ${b.count} ${plural(b.count, 'SR', 'SRs')}`}
+              aria-label={`${b.changes} ${plural(b.changes, 'revision', 'revisions')}: ${b.count} ${plural(b.count, 'SR', 'SRs')}`}
               style={{ cursor: clickable ? 'pointer' : 'default', outline: 'none' }}
               onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(i)} onBlur={() => setActive(null)}
@@ -136,7 +143,7 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
             pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 2, boxShadow: '0 2px 8px rgba(0,0,0,.2)',
           }}
         >
-          <b>{hovered.changes} {plural(hovered.changes, 'change', 'changes')}</b><br />
+          <b>{hovered.changes} {plural(hovered.changes, 'revision', 'revisions')}</b><br />
           {hovered.count} {plural(hovered.count, 'SR', 'SRs')} ({Math.round(hovered.count / total * 100)}%)<br />
           {hovered.open} open, {hovered.closed} closed
           {hovered.count > 0 && <><br /><span style={{ color: '#95de64' }}>{selected === hovered.changes ? 'Click to close the list' : 'Click to list these SRs'}</span></>}
@@ -144,8 +151,8 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
       )}
       <Text type="secondary" style={{ fontSize: 12 }}>
         {total} {plural(total, 'SR', 'SRs')}
-        {' · '}{buckets[0].count} never changed
-        {most && most.change_count > 0 && <> · most changed: SR {most.sr_number} ({most.change_count} {plural(most.change_count, 'time', 'times')})</>}
+        {' revised · '}{neverRevised} never revised
+        {most && most.change_count > 0 && <> · most revised: SR {most.sr_number} ({most.change_count} {plural(most.change_count, 'time', 'times')})</>}
       </Text>
     </div>
   );

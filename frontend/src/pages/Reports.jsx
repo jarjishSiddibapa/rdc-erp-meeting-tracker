@@ -7,7 +7,7 @@ import { Reveal } from '../components/ui/Reveal';
 import { paginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
 import { matchesSearch, textSorter, dateSorter } from '../utils/tableTools';
-import EcdChangesChart, { downloadChartPng } from '../components/EcdChangesChart';
+import EcdChangesChart, { downloadChartPng, bucketByChanges } from '../components/EcdChangesChart';
 import { Panel, PRESETS } from '../components/ResolutionWidgets';
 
 const { Title } = Typography;
@@ -60,7 +60,7 @@ function ChangesDrawer({ changes, rows, onClose }) {
   return (
     <Drawer
       open={changes !== null} onClose={onClose} width={560} destroyOnHidden
-      title={changes === null ? '' : `${rows.length} ${plural(rows.length, 'SR', 'SRs')} with ${changes} closure-date ${plural(changes, 'change', 'changes')}`}
+      title={changes === null ? '' : `${rows.length} ${plural(rows.length, 'SR', 'SRs')} with ${changes} closure-date ${plural(changes, 'revision', 'revisions')}`}
     >
       <TableSearch value={search} onChange={setSearch} placeholder="Search SR number, status, comment..." width="100%" />
       <Table
@@ -126,35 +126,54 @@ function AssignedToEcdReport() {
     if (preset === 'custom' && range?.[0] && range?.[1]) parts.push(`SRs raised ${range[0].format('DD-MMM-YYYY')} to ${range[1].format('DD-MMM-YYYY')}`);
     else if (preset !== 'all' && preset !== 'custom') parts.push(`SRs raised: ${PRESETS.find(p => p.value === preset)?.label.toLowerCase()}`);
     if (statuses.length) parts.push(`Status: ${statuses.join(', ')}`);
-    return [`Assigned to ${VENDOR}`, `${scoped.length} ${plural(scoped.length, 'SR', 'SRs')}`, ...parts, `as of ${dayjs().format('DD-MMM-YYYY')}`].join(' · ');
+    return [`Assigned to ${VENDOR}`, `${scoped.length} ${plural(scoped.length, 'SR', 'SRs')}`, ...parts, `data tracked since August 2026 till ${dayjs().format('DD-MMM-YYYY')}`].join(' · ');
   }
 
   async function handleDownloadChart() {
     if (!svgRef.current) return;
     try {
       await downloadChartPng(svgRef.current, {
-        title: 'How many times the closure date was changed',
+        title: 'How many times the closure date was revised',
         subtitle: filterSummary(),
-        filename: `Closure_date_changes_${VENDOR}_${dayjs().format('YYYY-MM-DD')}.png`,
+        filename: `Closure_date_revisions_${VENDOR}_${dayjs().format('YYYY-MM-DD')}.png`,
       });
     } catch { message.error('Could not save the chart image'); }
   }
 
-  // The detailed list that used to sit under the chart: the SRs the chart currently covers.
+  // The complete workbook behind the chart: one row per SR the filters cover (including SRs never revised, which the
+  // chart leaves out), every closure date it held, each recorded revision with when and by whom, and the chart's own numbers.
   async function handleExport() {
     if (!scoped.length) return;
-    const XLSX = await import('xlsx');
-    const rows = scoped.map(r => {
+    const [XLSX, { rowsToSheet, excelDate, excelDateTime: fmtAt }] = await Promise.all([import('xlsx'), import('../utils/sheetTools')]);
+    const srHeaders = [
+      'SR Number', 'Description', 'Type', 'Status', 'Assigned To', 'Pending With', 'SR Date', 'Current Closure Date', 'Closed Date',
+      'Date revisions', ...Array.from({ length: ecdColumnCount }, (_, i) => `ECD${i + 1}`), 'Last Comment', 'Last Comment At',
+    ];
+    const srRows = scoped.map(r => {
       const out = {
-        'SR Number': r.sr_number, 'SR Date': fmt(r.sr_date), Status: r.status,
-        Comment: r.last_comment || '', Changes: r.change_count,
+        'SR Number': r.sr_number, Description: r.description || '', Type: r.type || '', Status: r.status,
+        'Assigned To': r.assigned_to || '', 'Pending With': r.pending_with || '', 'SR Date': excelDate(r.sr_date),
+        'Current Closure Date': excelDate(r.current_ecd), 'Closed Date': excelDate(r.closed_date), 'Date revisions': r.change_count,
+        'Last Comment': r.last_comment || '', 'Last Comment At': fmtAt(r.last_comment_at),
       };
-      for (let i = 0; i < ecdColumnCount; i++) out[`ECD${i + 1}`] = fmt(r.ecd_sequence[i]) || '';
+      for (let i = 0; i < ecdColumnCount; i++) out[`ECD${i + 1}`] = excelDate(r.ecd_sequence[i]);
       return out;
     });
-    const sheet = XLSX.utils.json_to_sheet(rows);
+    const revisionHeaders = ['SR Number', 'Entry', 'Previous closure date', 'New closure date', 'Changed on', 'Changed by'];
+    const revisionRows = scoped.flatMap(r => {
+      let n = 0;
+      return (r.ecd_changes || []).map(c => ({
+        'SR Number': r.sr_number,
+        Entry: c.from ? `Revision ${++n}` : 'Date set for the first time',
+        'Previous closure date': excelDate(c.from), 'New closure date': excelDate(c.to), 'Changed on': fmtAt(c.changed_at), 'Changed by': c.changed_by || 'System',
+      }));
+    });
+    const chartHeaders = ['Count of date revisions', 'SR count', 'Open', 'Closed'];
+    const chartRows = bucketByChanges(scoped).map(b => ({ 'Count of date revisions': b.changes, 'SR count': b.count, Open: b.open, Closed: b.closed }));
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, `Assigned to ${VENDOR}`.slice(0, 31));
+    XLSX.utils.book_append_sheet(wb, rowsToSheet(XLSX, srRows, srHeaders), `Assigned to ${VENDOR}`.slice(0, 31));
+    XLSX.utils.book_append_sheet(wb, rowsToSheet(XLSX, revisionRows, revisionHeaders), 'Revision history');
+    XLSX.utils.book_append_sheet(wb, rowsToSheet(XLSX, chartRows, chartHeaders), 'Chart data');
     XLSX.writeFile(wb, `Assigned_to_${VENDOR}_${dayjs().format('YYYY-MM-DD')}.xlsx`);
   }
 
@@ -191,14 +210,14 @@ function AssignedToEcdReport() {
           </Button>
           <Button
             icon={<FileExcelOutlined />} disabled={!scoped.length} onClick={handleExport}
-            title={`Detailed list of the ${scoped.length} ${plural(scoped.length, 'SR', 'SRs')} in the chart, with every closure date`}
+            title={`All ${scoped.length} ${plural(scoped.length, 'SR', 'SRs')} matching the filters (including those never revised), every closure date, each revision with when and by whom, and the chart numbers`}
           >
             Download details (Excel)
           </Button>
         </div>
       </div>
 
-      <Panel title="How many times the closure date was changed">
+      <Panel title="How many times the closure date was revised">
         {!report && loading ? <div style={{ textAlign: 'center', padding: 40 }}><Spin /></div>
           : report && !hasData ? <Empty description={`No SRs currently assigned to ${VENDOR}`} style={{ margin: '24px 0' }} />
             : <EcdChangesChart rows={scoped} selected={pickedCount} onSelect={setChangesPicked} svgRef={svgRef} />}

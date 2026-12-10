@@ -129,7 +129,7 @@ Two tabs: **Assigned to Analytics** (below) and **Pending with Insights**.
 
 ![Reports](images/reports.png)
 
-- Assigned-to-Deloitte report: an interactive bar chart of how many SRs had their closure date changed 0, 1, 2 ... n times, narrowed by SR-raised window and status; hover for the open/closed split, click a bar to list those SRs.
+- Assigned-to-Deloitte report: an interactive bar chart of how many SRs had their closure date revised 1, 2 ... n times (SRs never revised, and counts no SR has reached, get no bar), narrowed by SR-raised window and status; hover for the open/closed split, click a bar to list those SRs.
 - Download the chart as a PNG, or the detailed list (SR number, creation date, status, latest comment and the full Expected Closure Date sequence reconstructed from audit history) as Excel.
 - Accurate revision count that excludes the initial first-time date assignment.
 - Dynamic ECD columns, pagination, refresh, direct SR details, and Excel export.

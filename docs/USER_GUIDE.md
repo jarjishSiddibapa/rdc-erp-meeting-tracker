@@ -46,7 +46,8 @@ Use the left navigation to switch between the two record categories. Both use th
 - Filter by status, owner, assignment, dates, and other available metadata.
 - Select a row to view details, field history, and comments.
 - Select a status tile to use it as a filter. The Overdue tile uses the correct category date.
-- Use **Export Excel** for a filtered/current data export.
+- Select the **Total** tile to list every SR, closed ones included; the list opens active-only.
+- Use **Export Excel** to export exactly what the filters leave on screen. The workbook has every field of each record, plus an **All Comments** sheet and a **Change History** sheet for those SRs.
 - Editors can create and update records they are allowed to edit.
 - Closing, reopening, and deleting are administrator actions. Deletes are soft deletes.
 
@@ -83,8 +84,8 @@ The **Upload Deloitte PDF** tab parses the weekly report first. Review the repor
 | ![Assigned-to-Deloitte report](images/reports.png) | ![Backup settings](images/backup-settings.png) |
 
 - **Reports** (administrators only, like SR Insights) shows how many Assigned-to-Deloitte SRs had
-  their Expected Closure Date changed once, twice, and so on; the chart downloads as an image and the
-  per-SR ECD history as Excel. Each ECD column is one real date the SR held; Changes counts revisions
+  their Expected Closure Date revised once, twice, and so on (never-revised SRs are not charted); the chart downloads as an image and the
+  per-SR ECD history as Excel (one row per Deloitte-assigned SR matching the filters, a revision-history sheet and the chart numbers). Each ECD column is one real date the SR held; Date revisions counts revisions
   after the initial value.
 - **Backup Settings** shows the backup schedule and history, allows an administrator to run a
   backup, and provides controlled download/delete actions.

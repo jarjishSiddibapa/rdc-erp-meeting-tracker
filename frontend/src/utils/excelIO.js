@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { columnWidths } from './sheetTools';
 
 // Excel's date epoch (serial 0 = Dec 30, 1899 - the well-known off-by-one-day convention
 // every spreadsheet date library uses).
@@ -61,7 +62,7 @@ export function buildSheet(workbook, sheetName, fields, rows) {
     });
   });
 
-  sheet['!cols'] = fields.map(f => ({ wch: Math.max(14, f.label.length + 2) }));
+  sheet['!cols'] = columnWidths(fields.map(f => f.label), data);
   XLSX.utils.book_append_sheet(workbook, sheet, sheetName);
 }
 

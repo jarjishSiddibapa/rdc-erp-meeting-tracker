@@ -12,6 +12,7 @@ import {
 } from './ResolutionWidgets';
 import { formatDuration, formatPct, toDays, compareNullable } from '../utils/duration';
 import { exportWorkbook } from '../utils/resolutionExport';
+import { excelDate, excelMonth } from '../utils/sheetTools';
 
 const { Text } = Typography;
 
@@ -184,7 +185,7 @@ export default function ResolutionExplorer() {
     if (!explore) return;
     const breakdown = explore.rows.map(r => {
       const out = {
-        [DIMENSION_TITLE[groupBy]]: keyLabel(groupBy, r.key), 'SRs closed': r.closed,
+        [DIMENSION_TITLE[groupBy]]: groupBy === 'month' ? excelMonth(r.key) : groupBy === 'week' ? excelDate(r.key) : keyLabel(groupBy, r.key), 'SRs closed': r.closed,
         'Average (days)': toDays(r.avg_minutes) ?? '', 'Median (days)': toDays(r.median_minutes) ?? '',
         'Fastest (days)': toDays(r.min_minutes) ?? '',
         'Slowest (days)': toDays(r.max_minutes) ?? '', 'Closed within 1 day (%)': r.within_1d_pct ?? '',
@@ -271,7 +272,7 @@ export default function ResolutionExplorer() {
                     )}
                   </Panel>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
-                    <Panel title="How long SRs take"><DistributionBars data={explore?.distribution} onSelect={b => drillInto(`Took ${b.label.toLowerCase()} to close`, byBucket(b))} /></Panel>
+                    <Panel title="Duration of SRs till closure"><DistributionBars data={explore?.distribution} onSelect={b => drillInto(`Took ${b.label.toLowerCase()} to close`, byBucket(b))} /></Panel>
                     <Panel title="Month by month"><TrendChart rows={explore?.trend || []} onSelect={row => drillInto(`Closed in ${monthLabel(row.key)}`, byDimension('month', row.key))} /></Panel>
                   </div>
                 </div>

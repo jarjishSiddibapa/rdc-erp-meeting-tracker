@@ -43,6 +43,17 @@ export function filtersToParams(filters) {
   return params;
 }
 
+// The filters in words, for the first sheet of an Excel export - so the file says what it covers.
+export function describeFilters(filters, dateLabel = 'Closed', personLabel = 'Technician') {
+  const params = filtersToParams(filters);
+  const parts = [];
+  if (params.from || params.to) parts.push(`${dateLabel} ${params.from ? `from ${dayjs(params.from).format('DD-MMM-YYYY')}` : ''}${params.to ? ` to ${dayjs(params.to).format('DD-MMM-YYYY')}` : ''}`.trim());
+  if (params.scope) parts.push(params.scope);
+  if (params.type) parts.push(`Type: ${params.type.split(',').join(', ')}`);
+  if (params.technician) parts.push(`${personLabel}: ${params.technician.split(',').join(', ')}`);
+  return parts.length ? parts.join(' | ') : 'None (all SRs, all time)';
+}
+
 export function FilterBar({ facets, value, onChange, extra }) {
   const set = patch => onChange({ ...value, ...patch });
   const dirty = value.preset !== 'all' || !!value.scope || value.types.length > 0 || value.technicians.length > 0;
@@ -189,7 +200,7 @@ export function niceMax(value) {
 }
 
 export function TrendChart({
-  rows, onSelect, countKey = 'closed', noun = ['SR', 'SRs'], verb = 'closed', yLabel = 'Average days to close',
+  rows, onSelect, countKey = 'closed', noun = ['SR', 'SRs'], verb = 'closed', yLabel = 'Average days to close', xLabel = null,
   empty = 'No closed SRs in this range.', hint = 'Click to see these SRs',
 }) {
   const [ref, measured] = useElementWidth();
@@ -198,7 +209,8 @@ export function TrendChart({
   const count = d => d[countKey];
   const nounOf = d => (count(d) === 1 ? noun[0] : noun[1]);
 
-  const W = Math.max(260, measured || 520), H = 240, L = 44, R = 10, T = 22, B = 46;
+  const extra = xLabel ? 14 : 0;
+  const W = Math.max(260, measured || 520), H = 240 + extra, L = 44, R = 10, T = 22, B = 46 + extra;
   const innerW = W - L - R, innerH = H - T - B;
   const maxDays = niceMax(Math.max(...data.map(d => d.avg_minutes / 1440), 0.1));
   const step = innerW / Math.max(data.length, 1);
@@ -222,6 +234,7 @@ export function TrendChart({
               </g>
             ))}
             <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>{yLabel}</text>
+            {xLabel && <text x={L + innerW / 2} y={H - 2} fontSize="11" fill="#8c8c8c" textAnchor="middle">{xLabel}</text>}
             {data.map((d, i) => {
               const top = yDays(d.avg_minutes / 1440);
               const on = active === i;
@@ -243,8 +256,8 @@ export function TrendChart({
                   <text x={x(i)} y={top - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#262626">{dayLabel(d.avg_minutes)}</text>
                   {(i % labelEvery === 0 || on) && (
                     <>
-                      <text x={x(i)} y={H - 24} textAnchor="middle" fontSize="11" fontWeight={on ? 700 : 400} fill="#595959">{monthLabel(d.key)}</text>
-                      <text x={x(i)} y={H - 10} textAnchor="middle" fontSize="10" fill="#8c8c8c">{count(d)} {nounOf(d)}</text>
+                      <text x={x(i)} y={H - extra - 24} textAnchor="middle" fontSize="11" fontWeight={on ? 700 : 400} fill="#595959">{monthLabel(d.key)}</text>
+                      <text x={x(i)} y={H - extra - 10} textAnchor="middle" fontSize="10" fill="#8c8c8c">{count(d)} {nounOf(d)}</text>
                     </>
                   )}
                 </g>
