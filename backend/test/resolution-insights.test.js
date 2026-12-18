@@ -200,3 +200,7 @@ test('an SR closed here while ManageEngine still shows it open is counted from t
   assert.equal(byDate.exact, false);
   assert.equal(byDate.tat_minutes, 2 * 24 * 60);
 });
+
+// Importing the code under test creates the DB pool, whose idle timer would keep this process
+// alive after the last test. No test here queries the database.
+test.after(() => require('../db/pool').pool.end());

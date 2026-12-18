@@ -9,7 +9,6 @@ const { RangePicker } = DatePicker;
 
 export const BRAND = '#00B51A';
 const BRAND_DARK = '#048a17';
-const AMBER = '#c2760c';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ── Filters ──────────────────────────────────────────────────────────────────────────────────
@@ -250,6 +249,7 @@ export function TrendChart({
                 >
                   <rect x={x(i) - step / 2} y={T} width={step} height={H - T} fill={on ? 'rgba(0,181,26,.06)' : 'transparent'} />
                   <rect
+                    className="bar-grow"
                     x={x(i) - barW / 2} y={top} width={barW} height={T + innerH - top} rx="3"
                     fill={on ? BRAND_DARK : BRAND} opacity={on ? 0.9 : count(d) < 3 ? 0.35 : 0.7}
                   />
@@ -310,7 +310,7 @@ export function DistributionBars({ data, onSelect, noun = 'closed SRs', verb = '
             >
               <span style={{ fontWeight: on ? 700 : 400 }}>{b.label}</span>
               <div style={{ background: '#f1f3f2', borderRadius: 4, height: 16, overflow: 'hidden' }}>
-                <div style={{ width: `${(b.count / max) * 100}%`, height: '100%', background: on ? BRAND_DARK : BRAND, opacity: on ? 0.95 : 0.75, borderRadius: 4, transition: 'width .2s' }} />
+                <div className="bar-grow-x" style={{ width: `${(b.count / max) * 100}%`, height: '100%', background: on ? BRAND_DARK : BRAND, opacity: on ? 0.95 : 0.75, borderRadius: 4, transition: 'width .2s' }} />
               </div>
               <span style={{ textAlign: 'right' }}><b>{b.count}</b> <Text type="secondary">({b.pct}%)</Text></span>
             </div>

@@ -12,6 +12,9 @@ import {
 import { srAPI, csvImportAPI, deloitteImportAPI, manageEngineImportAPI, contactsAPI, pendingRemindersAPI, workloadRemindersAPI } from '../services/api';
 import { Reveal } from '../components/ui/Reveal';
 import BrandButton from '../components/ui/BrandButton';
+import DropZone from '../components/motion/DropZone';
+import { showClosed } from '../components/motion/showClosed';
+import MorphButton from '../components/motion/MorphButton';
 import SRDetail from '../components/SRDetail';
 import { compactPaginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
@@ -108,8 +111,10 @@ function UpdateTaskData() {
       buildSheet(wb, SHEET_NAMES.SR, TASK_FIELDS.SR, srRes.data.data);
       buildSheet(wb, SHEET_NAMES.Digitization, TASK_FIELDS.Digitization, digRes.data.data);
       XLSX.writeFile(wb, `RDC_Update_Tasks_${dayjs().format('YYYY-MM-DD')}.xlsx`);
+      return true;
     } catch {
       setResult({ error: 'Failed to prepare the download. Try again.' });
+      return false;
     } finally {
       setDownloading(false);
     }
@@ -168,26 +173,26 @@ function UpdateTaskData() {
               <div>
                 <Text strong>1. Download current data</Text>
                 <br />
-                <BrandButton
-                  icon={<DownloadOutlined />} loading={downloading} onClick={handleDownload}
-                  style={{ marginTop: 8 }}
-                >
-                  Download Excel (SR + Digitization)
-                </BrandButton>
+                <MorphButton
+                  brand icon={<DownloadOutlined />} label="Download Excel (SR + Digitization)"
+                  busyLabel="Preparing your workbook" doneLabel="Downloaded" disabled={downloading}
+                  onRun={handleDownload} style={{ marginTop: 8 }}
+                />
               </div>
 
               <div>
                 <Text strong>2. Edit it in Excel, then upload the same file</Text>
-                <Dragger
-                  accept=".xlsx,.xls"
-                  beforeUpload={handleUpload}
-                  showUploadList={false}
-                  style={{ marginTop: 8 }}
-                >
-                  <p className="ant-upload-drag-icon"><FileExcelOutlined style={{ fontSize: 36, color: BRAND }} /></p>
-                  <p className="ant-upload-text">{uploading ? `Importing ${fileName}...` : 'Click or drag your edited Excel file here'}</p>
-                  <p className="ant-upload-hint">Must have "{SHEET_NAMES.SR}" and/or "{SHEET_NAMES.Digitization}" sheets - same as the download.</p>
-                </Dragger>
+                <DropZone busy={uploading} style={{ marginTop: 8 }}>
+                  <Dragger
+                    accept=".xlsx,.xls"
+                    beforeUpload={handleUpload}
+                    showUploadList={false}
+                  >
+                    <p className="ant-upload-drag-icon"><FileExcelOutlined style={{ fontSize: 36, color: BRAND }} /></p>
+                    <p className="ant-upload-text">{uploading ? `Importing ${fileName}...` : 'Click or drag your edited Excel file here'}</p>
+                    <p className="ant-upload-hint">Must have "{SHEET_NAMES.SR}" and/or "{SHEET_NAMES.Digitization}" sheets - same as the download.</p>
+                  </Dragger>
+                </DropZone>
               </div>
             </Space>
           </Card>
@@ -394,15 +399,17 @@ function UploadDeloittePdf() {
 
       {!parsed && !result && (
         <Card>
-          <Dragger
-            accept=".pdf"
-            beforeUpload={handleUpload}
-            showUploadList={false}
-          >
-            <p className="ant-upload-drag-icon"><FilePdfOutlined style={{ fontSize: 36, color: BRAND }} /></p>
-            <p className="ant-upload-text">{parsing ? `Reading ${fileName}...` : 'Click or drag the weekly Deloitte PDF here'}</p>
-            <p className="ant-upload-hint">Looks for "Incident Details | Work in Progress" and "Incident Details | Pending with User" tables.</p>
-          </Dragger>
+          <DropZone busy={parsing}>
+            <Dragger
+              accept=".pdf"
+              beforeUpload={handleUpload}
+              showUploadList={false}
+            >
+              <p className="ant-upload-drag-icon"><FilePdfOutlined style={{ fontSize: 36, color: BRAND }} /></p>
+              <p className="ant-upload-text">{parsing ? `Reading ${fileName}...` : 'Click or drag the weekly Deloitte PDF here'}</p>
+              <p className="ant-upload-hint">Looks for "Incident Details | Work in Progress" and "Incident Details | Pending with User" tables.</p>
+            </Dragger>
+          </DropZone>
         </Card>
       )}
 
@@ -595,9 +602,11 @@ function UpdateFromManageEngine() {
       const summary = res.data;
       message.success(`ManageEngine sync complete: ${summary.updated || 0} updated, ${summary.unchanged || 0} unchanged`);
       await refreshSyncStatus();
+      return true;
     } catch (e) {
       setError(e.response?.data?.message || 'ManageEngine API sync failed. Check the API configuration and server log.');
       await refreshSyncStatus();
+      return false;
     } finally {
       setSyncLoading(false);
     }
@@ -625,6 +634,7 @@ function UpdateFromManageEngine() {
       await srAPI.close(row.sr_id);
       message.success(`${row.sr_number} closed`);
       removeResolvedAmbiguous(row.sr_id);
+      showClosed(row.sr_id);
     } catch (e) {
       message.error(e.response?.data?.message || 'Failed to close');
     } finally {
@@ -654,7 +664,6 @@ function UpdateFromManageEngine() {
       await srAPI.delete(id);
       message.success('Deleted');
       removeResolvedAmbiguous(id);
-      setDetailOpen(false);
     } catch (e) { message.error(e.response?.data?.message || 'Delete failed'); }
   }
 
@@ -761,7 +770,10 @@ function UpdateFromManageEngine() {
             <Text type="secondary">ManageEngine sync</Text>
             <Switch checked={syncStatus.switch_on} loading={switchSaving} onChange={handleSwitchChange} checkedChildren="On" unCheckedChildren="Off" />
             {syncStatus.switch_on && (
-              <Button icon={<SyncOutlined />} loading={syncLoading || syncStatus.running} disabled={!syncStatus.configured} onClick={handleSyncNow}>Sync now</Button>
+              <MorphButton
+                icon={<SyncOutlined />} label={syncStatus.running ? 'Sync running' : 'Sync now'} busyLabel="Syncing" doneLabel="Synced"
+                disabled={!syncStatus.configured || syncStatus.running || syncLoading} onRun={handleSyncNow}
+              />
             )}
           </Space>
         )}
@@ -839,18 +851,20 @@ function UpdateFromManageEngine() {
                 showSearch
               />
             </div>
-            <Dragger
-              accept=".csv"
-              beforeUpload={handleUpload}
-              showUploadList={false}
-              disabled={!assignedTo}
-            >
-              <p className="ant-upload-drag-icon"><SyncOutlined style={{ fontSize: 36, color: BRAND }} /></p>
-              <p className="ant-upload-text">
-                {parsing ? `Reading ${fileName}...` : assignedTo ? 'Click or drag the ManageEngine CSV export here' : 'Select a technician above first'}
-              </p>
-              <p className="ant-upload-hint">Expects these ManageEngine columns: Request ID, Technician.Name, Status.Name.</p>
-            </Dragger>
+            <DropZone busy={parsing}>
+              <Dragger
+                accept=".csv"
+                beforeUpload={handleUpload}
+                showUploadList={false}
+                disabled={!assignedTo}
+              >
+                <p className="ant-upload-drag-icon"><SyncOutlined style={{ fontSize: 36, color: BRAND }} /></p>
+                <p className="ant-upload-text">
+                  {parsing ? `Reading ${fileName}...` : assignedTo ? 'Click or drag the ManageEngine CSV export here' : 'Select a technician above first'}
+                </p>
+                <p className="ant-upload-hint">Expects these ManageEngine columns: Request ID, Technician.Name, Status.Name.</p>
+              </Dragger>
+            </DropZone>
           </Space>
         </Card>
       )}
@@ -1528,10 +1542,10 @@ function SendWorkloadReminders() {
 export default function UpdateTasks() {
   return (
     <Reveal>
-      <div style={{ maxWidth: 960, width: '100%' }}>
-        <Title level={5}>Update Tasks</Title>
+      <div style={{ maxWidth: 1140, width: '100%' }}>
         <Tabs
           defaultActiveKey="data"
+          tabBarGutter={16}
           items={[
             { key: 'data', label: <Space><UploadOutlined />Update Task Data</Space>, children: <UpdateTaskData /> },
             { key: 'deloitte', label: <Space><FilePdfOutlined />Upload Deloitte PDF</Space>, children: <UploadDeloittePdf /> },

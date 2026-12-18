@@ -6,7 +6,8 @@ function authenticate(req, res, next) {
   if (!token) return res.status(401).json({ message: 'Access token required' });
 
   jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ message: 'Invalid or expired token' });
+    // 401, not 403: the browser app signs out on 401, so an expired session lands on the login page.
+    if (err) return res.status(401).json({ message: 'Your session has expired. Please sign in again.' });
     req.user = user;
     next();
   });

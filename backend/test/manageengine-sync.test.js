@@ -269,3 +269,7 @@ test('when ManageEngine agrees the SR is closed the hold does not matter', async
 test('an SR that is not closed locally is never held', () => {
   assert.equal(isManualCloseHeld(localClosed({ status: 'Open' }), { status: 'Pending' }), false);
 });
+
+// Importing the code under test creates the DB pool, whose idle timer would keep this process
+// alive after the last test. No test here queries the database.
+test.after(() => require('../db/pool').pool.end());

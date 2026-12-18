@@ -94,10 +94,11 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
         Number of SRs (SR count) against how many times their closure date was revised. Data tracked since August 2026 till today.
       </Text>
       <svg ref={svgRef} width={W} height={H} style={{ display: 'block' }} role="group" aria-label="Number of SRs by how many times the closure date was revised">
-        {[0, 0.5, 1].map(f => (
-          <g key={f}>
-            <line x1={L} x2={W - R} y1={T + innerH * (1 - f)} y2={T + innerH * (1 - f)} stroke="#eef0ef" />
-            <text x={L - 6} y={T + innerH * (1 - f) + 4} textAnchor="end" fontSize="11" fill="#8c8c8c">{Math.round(maxCount * f * 10) / 10}</text>
+        {/* The axis counts SRs, so its labels are whole numbers only. */}
+        {[...new Set([0, Math.round(maxCount / 2), maxCount])].map(v => (
+          <g key={v}>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#eef0ef" />
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#8c8c8c">{v}</text>
           </g>
         ))}
         <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>SR count</text>
@@ -122,6 +123,7 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
               <rect x={x(i) - step / 2} y={T} width={step} height={H - T - 14} fill={on ? 'rgba(0,181,26,.07)' : 'transparent'} />
               {b.count > 0 && (
                 <rect
+                  className="bar-grow"
                   x={x(i) - barW / 2} y={top} width={barW} height={T + innerH - top} rx="3"
                   fill={chosen || on ? BRAND_DARK : BRAND} opacity={dim ? 0.25 : chosen || on ? 0.95 : 0.75}
                   stroke={chosen ? '#111827' : 'none'} strokeWidth={chosen ? 1.5 : 0}

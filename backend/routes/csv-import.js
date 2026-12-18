@@ -1,4 +1,5 @@
 const express = require('express');
+const { localDate } = require('../utils/localDate');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { normalizePendingWith } = require('../utils/pendingWith');
@@ -50,12 +51,7 @@ function normalizeDate(v) {
 
   const d = new Date(trimmed);
   if (isNaN(d.getTime())) return null;
-  // Use local date parts, not toISOString() (which converts to UTC and can shift
-  // a date-only value back a day for timezones ahead of UTC, e.g. India Standard Time).
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+  return localDate(d);
 }
 
 // POST /api/csv-import/execute
@@ -110,7 +106,7 @@ router.post('/execute', async (req, res, next) => {
 
           const status = normalizeStatus(row.status);
           const closedDate = status === 'Closed'
-            ? (normalizeDate(row.closed_date) || new Date().toISOString().split('T')[0])
+            ? (normalizeDate(row.closed_date) || localDate())
             : normalizeDate(row.closed_date);
 
           const [insertResult] = await conn.execute(`
@@ -171,7 +167,7 @@ router.post('/execute', async (req, res, next) => {
             // who it's pending with counts as the hand-off happening today.
             if (field === 'pending_with') {
               setClauses.push('pending_since_date = ?');
-              params.push(new Date().toISOString().split('T')[0]);
+              params.push(localDate());
             }
           }
         });
@@ -183,7 +179,7 @@ router.post('/execute', async (req, res, next) => {
             historyEntries.push({ field: 'status', old: existing.status, new: newStatus });
 
             if (newStatus === 'Closed' && existing.status !== 'Closed') {
-              const cd = normalizeDate(row.closed_date) || new Date().toISOString().split('T')[0];
+              const cd = normalizeDate(row.closed_date) || localDate();
               setClauses.push('closed_date = ?'); params.push(cd);
               historyEntries.push({ field: 'closed_date', old: existing.closed_date, new: cd });
             } else if (newStatus !== 'Closed' && existing.status === 'Closed') {

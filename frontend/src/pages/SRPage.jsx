@@ -14,6 +14,7 @@ import CommentCell from '../components/CommentCell';
 import PendingWithCell from '../components/PendingWithCell';
 import { Reveal } from '../components/ui/Reveal';
 import BrandButton from '../components/ui/BrandButton';
+import MorphButton from '../components/motion/MorphButton';
 import ResizableTitle from '../components/ui/ResizableTitle';
 import { paginationConfig } from '../utils/pagination';
 
@@ -397,13 +398,14 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       if (filters.search) params.search = filters.search;
       if (filters.sortField) { params.sortField = filters.sortField; params.sortOrder = filters.sortOrder; }
       const [res, related] = await Promise.all([srAPI.list(params), srAPI.exportRelated(category)]);
-      if (!res.data.data.length) { message.info('No data to export'); return; }
+      if (!res.data.data.length) { message.info('No data to export'); return false; }
       // xlsx is a 421KB dependency only Export actually needs — dynamic-imported here so it
       // doesn't load on every SR-page visit, only when someone actually clicks Export.
       const { exportSRsToExcel } = await import('../utils/exportExcel');
       exportSRsToExcel(category, res.data.data, related.data);
       message.success(`Exported ${res.data.data.length} ${res.data.data.length === 1 ? 'row' : 'rows'}, with every comment and change`);
-    } catch { message.error('Failed to export'); }
+      return true;
+    } catch { message.error('Failed to export'); return false; }
     finally { setExporting(false); }
   }
 
@@ -431,12 +433,14 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
         content: `ManageEngine ${deep ? 'deep ' : ''}sync complete: ${resultParts.join(', ')}`,
       });
       await Promise.all([fetchSRs(), fetchStats(), fetchFilterOptions()]);
+      return true;
     } catch (e) {
       if (e.response?.data?.paused) setManageEngineSyncOn(false);
       message.error({
         key: MANAGEENGINE_MESSAGE_KEY,
         content: e.response?.data?.message || 'ManageEngine sync failed. Check the API configuration and server log.',
       });
+      return false;
     } finally {
       setSyncingManageEngine(null);
     }
@@ -494,7 +498,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
           filter the table by that status (or by Overdue); click Total to list every SR, closed included. */}
       {stats && (
         <Reveal>
-          <Row gutter={[10, 10]} style={{ marginBottom: 14 }}>
+          <Row gutter={[10, 10]} className="stat-tiles" style={{ marginBottom: 14 }}>
             {[
               { label: 'Total', value: stats.total, color: BRAND, kind: 'status', statusValue: '' },
               ...STATUS_VALUES.map(s => ({ label: s, value: stats[STATUS_STAT_KEY[s]], color: STATUS_TILE_COLORS[s], kind: 'status', statusValue: s })),
@@ -505,10 +509,12 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
                 : s.statusValue === '' ? (!filters.overdue && !filters.status && filters.includeClosed)
                   : (!filters.overdue && filters.status === s.statusValue);
               return (
-                <Col key={s.label} xs={12} sm={8} md={6} lg={3}>
+                <Col key={s.label} xs={6} md={6} lg={3}>
                   <Card
                     size="small"
-                    className="shadow-soft"
+                    className="shadow-soft stat-tile"
+                    role="button" tabIndex={0} aria-pressed={active}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}
                     onClick={() => setFilters(f => (
                       s.kind === 'overdue' ? { ...f, status: '', overdue: true, includeClosed: false } : { ...f, status: s.statusValue, overdue: false, includeClosed: s.statusValue === '' }
                     ))}
@@ -538,48 +544,44 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       {/* Filters */}
       <Reveal delay={0.05}>
         <Row gutter={[8, 8]} style={{ marginBottom: 12 }} align="middle">
-          <Col xs={24} md flex="auto">
+          <Col xs={24} md flex="1 1 200px" style={{ minWidth: 0 }}>
             <Search
-              placeholder={`Search Sr No, ${isDigitization ? 'project name' : 'description'}, pending with... (auto-searches after 5 letters)`}
+              placeholder={`Search Sr No, ${isDigitization ? 'project name' : 'description'}, pending with...`}
+              title="Searches by itself after 5 letters; press Enter to search sooner"
               allowClear
               value={searchText}
               onSearch={v => setFilters(f => ({ ...f, search: v.trim() }))}
               onChange={handleSearchInputChange}
             />
           </Col>
-          <Col><Button icon={<ReloadOutlined />} onClick={fetchSRs} /></Col>
+          <Col><Button icon={<ReloadOutlined />} onClick={fetchSRs} title="Reload the list" aria-label="Reload the list" /></Col>
           <Col>
-            <Button icon={<ClearOutlined />} disabled={!hasActiveFilters} onClick={handleClearFilters}>
-              Clear Filters & Sorting
+            <Button icon={<ClearOutlined />} disabled={!hasActiveFilters} onClick={handleClearFilters} title="Clear filters, search and sorting">
+              Clear Filters
             </Button>
           </Col>
           <Col>
-            <Button icon={<FileExcelOutlined />} loading={exporting} onClick={handleExport}>
-              Export Excel
-            </Button>
+            <MorphButton
+              icon={<FileExcelOutlined />} label="Export Excel" busyLabel="Building Excel" doneLabel="Downloaded"
+              disabled={exporting} onRun={handleExport}
+            />
           </Col>
           {isAdmin && !isDigitization && manageEngineSyncOn && (
             <>
               <Col>
-                <Button
-                  icon={<SyncOutlined />}
-                  loading={syncingManageEngine === 'shallow'}
-                  disabled={!!syncingManageEngine && syncingManageEngine !== 'shallow'}
-                  onClick={() => handleManageEngineSync(false)}
-                >
-                  Sync SRs from ManageEngine
-                </Button>
+                <MorphButton
+                  icon={<SyncOutlined />} label="Sync SRs from ManageEngine" busyLabel="Syncing" doneLabel="Synced"
+                  disabled={!!syncingManageEngine}
+                  onRun={() => handleManageEngineSync(false)}
+                />
               </Col>
               <Col>
-                <Button
-                  icon={<HistoryOutlined />}
-                  loading={syncingManageEngine === 'deep'}
-                  disabled={!!syncingManageEngine && syncingManageEngine !== 'deep'}
-                  onClick={() => handleManageEngineSync(true)}
+                <MorphButton
+                  icon={<HistoryOutlined />} label="Deep Sync" busyLabel="Deep syncing" doneLabel="Synced"
+                  disabled={!!syncingManageEngine}
+                  onRun={() => handleManageEngineSync(true)}
                   title="Reaches older SRs outside the regular sync's scan window; slower."
-                >
-                  Deep Sync
-                </Button>
+                />
               </Col>
             </>
           )}

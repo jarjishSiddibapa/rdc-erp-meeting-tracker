@@ -3,6 +3,7 @@ import { Modal, Form, Input, Select, AutoComplete, DatePicker, Button, Row, Col,
 import dayjs from 'dayjs';
 import { useAuth } from '../context/AuthContext';
 import { srAPI, contactsAPI } from '../services/api';
+import { usePersonOptionRender } from './motion/people';
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -61,6 +62,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
   const isMobile = !screens.sm;
 
   const pendingWithOptions = useContactOptions(open);
+  const renderPerson = usePersonOptionRender(open);
   const assignedToOptions = useDistinctOptions(category, 'assignedTo', open && !isDigitization);
   const createdByOptions = useDistinctOptions(category, 'createdByName', open && !isDigitization);
   const processOwnerOptions = useDistinctOptions(category, 'processOwner', open && isDigitization);
@@ -114,7 +116,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
         // Same fix as SRDetail: cap the body relative to the real viewport so the footer
         // (Cancel/Save) never gets pushed below the fold on shorter browser windows -
         // only the field list scrolls, the buttons stay put.
-        body: { maxHeight: isMobile ? 'calc(100vh - 180px)' : 'calc(100vh - 220px)', overflowY: 'auto' },
+        body: { maxHeight: isMobile ? 'calc(100vh - 180px)' : 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden' },
       }}
       destroyOnClose
     >
@@ -184,6 +186,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
                   <Select
                     mode="tags"
                     options={pendingWithOptions}
+                    optionRender={renderPerson}
                     filterOption={filterOption}
                     placeholder="Team or person(s) it's pending with"
                     tokenSeparators={[',']}
@@ -233,6 +236,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
                   <Select
                     mode="tags"
                     options={pendingWithOptions}
+                    optionRender={renderPerson}
                     filterOption={filterOption}
                     placeholder="Team or person(s) it's pending with"
                     tokenSeparators={[',']}

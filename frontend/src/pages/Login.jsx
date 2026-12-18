@@ -73,7 +73,6 @@ export default function Login() {
         style={{
           width: isMobile ? '100%' : 'clamp(380px, 28vw, 480px)', flexShrink: 0, position: 'relative', overflow: 'visible',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: isMobile ? '40px 24px' : '48px 40px',
           boxShadow: isMobile ? 'none' : '-8px 0 32px rgba(0,0,0,0.10)',
           background: '#ffffff',
         }}
@@ -84,7 +83,7 @@ export default function Login() {
           <img
             src="/rdc-logo.png"
             alt="RDC"
-            style={{ maxWidth: 150, height: 'auto', display: 'block', margin: '0 auto 8px' }}
+            className="login-logo"
             onError={e => {
               e.target.style.display = 'none';
               e.target.nextSibling.style.display = 'flex';
@@ -131,9 +130,10 @@ export default function Login() {
             eyes track proportionally the way they were designed to. */}
         <div
           ref={monsterWrapRef}
+          className="login-mascot"
           title="I'll keep your password private!"
           style={{
-            width: 190, height: 190, margin: '0 auto 12px', position: 'relative', zIndex: 1,
+            flexShrink: 0, margin: '0 auto 12px', position: 'relative', zIndex: 1,
             borderRadius: '50%', overflow: 'hidden', border: `3px solid ${BRAND}`,
           }}
         >
@@ -195,11 +195,11 @@ export default function Login() {
           </Form>
         </div>
 
-        <Text type="secondary" style={{ fontSize: 12, marginTop: 32, textAlign: 'center', position: 'relative', zIndex: 1 }}>
+        <Text type="secondary" className="login-contact" style={{ fontSize: 12, textAlign: 'center', position: 'relative', zIndex: 1 }}>
           Contact your IT administrator if you need access
         </Text>
 
-        <Text style={{ fontSize: 11, color: '#6b7280', marginTop: 'auto', paddingTop: 32, position: 'relative', zIndex: 1 }}>
+        <Text className="login-copyright" style={{ fontSize: 11, color: '#6b7280', marginTop: 'auto', position: 'relative', zIndex: 1 }}>
           © {new Date().getFullYear()} RDC - We Promise We Deliver
         </Text>
         <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 4, position: 'relative', zIndex: 1 }}>

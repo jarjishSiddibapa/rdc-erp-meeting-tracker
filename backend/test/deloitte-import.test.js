@@ -132,3 +132,7 @@ test('blocks conflicting duplicate rows when the highest ETA is tied', () => {
   assert.equal(result.wip[0].duplicateConflict, true);
   assert.deepEqual(result.duplicateSummary.conflictingIds, ['231590']);
 });
+
+// Importing the code under test creates the DB pool, whose idle timer would keep this process
+// alive after the last test. No test here queries the database.
+test.after(() => require('../db/pool').pool.end());

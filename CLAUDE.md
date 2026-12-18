@@ -119,8 +119,8 @@ graphify-out/                — knowledge graph of this codebase (see AGENTS.md
   generate no-op history noise.
 - **Deloitte PDF import semantics** (`routes/deloitte-import.js`): any SR appearing in either
   table of the weekly PDF ("Work in Progress" or "Pending with User") gets `assigned_to` set
-  to `'Deloitte'`, whether it's an existing SR or newly created from the PDF. Additionally,
-  **only "Work in Progress" rows** also get `pending_with` set to `'Deloitte'` (the ticket is
+  to `'Deloitte ERP Support'`, whether it's an existing SR or newly created from the PDF. Additionally,
+  **only "Work in Progress" rows** also get `pending_with` set to `'Deloitte ERP Support'` (the ticket is
   sitting with them awaiting action) — "Pending with User" rows deliberately leave
   `pending_with` untouched, since those are waiting on the RDC user to respond, not Deloitte.
   The `/parse` endpoint is read-only (matches against live SRs, writes nothing); `/apply` does
@@ -217,6 +217,27 @@ Focused backend tests exist, but verification also means exercising the real run
 ## Feature history (why things are shaped this way)
 
 Chronological, most-recent-relevant-first, for context on *why* rather than just *what*:
+
+- **Polish pass (Dec 2026)** - rules to keep: "today" on the server comes from `utils/localDate.js`, never
+  `toISOString()` (UTC gives yesterday until 05:30 IST). An invalid or expired token is **401** (the app signs out on
+  401; 403 is only for a role that may not do something). `PUT/POST /srs` validate `status`; sorting goes through
+  `orderBy()` in `routes/srs.js` (blank values last, `id` tie-break so pages never overlap); search escapes `%`/`_`;
+  a change and its `sr_history` rows are saved in one transaction (`saveWithHistory`). The header already names the
+  page, so pages have no second heading. Motion is entry-only (`.page-enter`, `.bar-grow`). antd `Text` overrides
+  `WebkitLineClamp`, so clamp a plain `span`.
+
+- **Motion layer (`components/motion/`)** - CSS/SVG only, no new dependency. Closing an SR or project
+  (hold button, Edit Details, or quick close in Update Tasks) calls `showClosed(id)` (`showClosed.js`); `ClosedShowcase`,
+  mounted once in `Dashboard.jsx`, re-fetches the record and, only if it really is Closed, shows its ticket with a CLOSED
+  stamp for 4 s (pointer over it holds it). The SR popup carries only a small Closed/Overdue/On hold stamp. Card and
+  stamp both read `srFacts.js`, so their dates and overdue figures agree. A printable slip, a popup ticket header and a
+  "Copy summary" button were tried and removed on request.
+  Risky actions (Close SR, Delete SR, delete backup file) use `HoldButton` instead of a confirm popup; SR delete is
+  then held back ~6 s with Undo (`undo.jsx`; nothing is sent until it expires). `MorphButton` shows "done" only when
+  `onRun` returns true, so every handler passed to it must return true/false. Also: `DropZone` around the upload
+  boxes, `TraceLoader` replaces the spinners, person rows with workload in the Pending With pickers (`people.jsx`,
+  from `/stats/dashboard`), backup tape reels, scroll fades, header underline, pressable buttons (`motion.css`).
+  Hold and undo bars deliberately keep moving under reduced motion because they show time left.
 
 - **Admin on/off switch for ManageEngine sync** — an admin cutoff that needs no `.env` edit or restart (the `.env` API
   details stay in place). `manageengine_sync_settings` (single row `id = 1`, `sync_enabled`, default ON, created in

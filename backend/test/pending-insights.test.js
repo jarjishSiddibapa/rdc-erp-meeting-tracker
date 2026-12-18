@@ -151,3 +151,7 @@ test('hold distribution places durations in the right bands', () => {
   assert.equal(buckets[1].from_minutes, day);
   assert.equal(buckets[5].to_minutes, null);
 });
+
+// Importing the code under test creates the DB pool, whose idle timer would keep this process
+// alive after the last test. No test here queries the database.
+test.after(() => require('../db/pool').pool.end());

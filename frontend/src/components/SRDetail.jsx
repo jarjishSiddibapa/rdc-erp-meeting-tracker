@@ -12,6 +12,12 @@ import {
 import dayjs from 'dayjs';
 import { srAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { showClosed } from './motion/showClosed';
+import { srFacts } from './motion/srFacts';
+import HoldButton from './motion/HoldButton';
+import { FadeScroll, InkStamp } from './motion/basics';
+import { runWithUndo } from './motion/undo';
+import { usePersonOptionRender } from './motion/people';
 
 const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -59,9 +65,13 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
   const [newComment, setNewComment] = useState('');
   const [submitting, setSubmitting]  = useState(false);
   const commentsEndRef = useRef(null);
+  // The delayed delete must use the latest handler (current filters and page), not the one from the click.
+  const deleteRef = useRef(onDelete);
+  deleteRef.current = onDelete;
   const [form] = Form.useForm();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
+  const renderPerson = usePersonOptionRender(open && editMode);
 
   // Suggests values already used elsewhere in the app, but never blocks typing something
   // new - same standardization idea as the Add form's autocomplete fields.
@@ -130,6 +140,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         payload.status = sr.status;
       }
       await srAPI.update(sr.id, payload);
+      if (payload.status === 'Closed' && sr.status !== 'Closed') showClosed(sr.id);
       // Re-fetch the full record rather than merging the update response into local state -
       // that response only carries the SR's own columns, not `history`/`comments`, so a
       // naive merge would keep showing the pre-edit history (the exact bug where the
@@ -228,6 +239,11 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
     )
   }));
 
+  const stamp = sr.status === 'Closed' ? { label: 'Closed', color: '#067a18' }
+    : srFacts(sr).overdueDays > 0 ? { label: 'Overdue', color: '#cf1322' }
+      : sr.status === 'On Hold' ? { label: 'On hold', color: '#6b35b5' }
+        : null;
+
   /* ── Footer ── */
   const footer = (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
@@ -236,13 +252,11 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           <Button icon={<PauseCircleOutlined />} onClick={handleSetOnHold}>Put On Hold</Button>
         )}
         {isAdmin && sr.status !== 'Closed' && !editMode && (
-          <Popconfirm
-            title="Close this SR?" description="Only admin can reopen it after closing."
-            onConfirm={async () => { await onCloseSR?.(sr); onClose(); }}
-            okText="Close SR" okButtonProps={{ danger: true }}
-          >
-            <Button danger icon={<StopOutlined />}>Close SR</Button>
-          </Popconfirm>
+          <HoldButton
+            icon={<StopOutlined />} label="Close SR" holdingLabel="Closing…"
+            hint="Press and hold to close. Only an admin can reopen it."
+            onConfirm={async () => { await onCloseSR?.(sr); onClose(); showClosed(sr.id); }}
+          />
         )}
         {isAdmin && sr.status === 'Closed' && !editMode && (
           <Popconfirm
@@ -254,13 +268,19 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           </Popconfirm>
         )}
         {isAdmin && !editMode && (
-          <Popconfirm
-            title="Permanently delete this SR?" description="This action cannot be undone."
-            onConfirm={async () => { await onDelete?.(sr.id); onClose(); }}
-            okText="Delete" okButtonProps={{ danger: true }}
-          >
-            <Button danger icon={<DeleteOutlined />}>Delete</Button>
-          </Popconfirm>
+          <HoldButton
+            icon={<DeleteOutlined />} label="Delete" holdingLabel="Deleting…"
+            hint="Press and hold to delete. You get a few seconds to undo."
+            onConfirm={() => {
+              const { id, sr_number } = sr;
+              onClose();
+              runWithUndo({
+                title: `Deleting ${sr_number}`,
+                detail: 'It is removed when the bar runs out.',
+                run: () => deleteRef.current?.(id),
+              });
+            }}
+          />
         )}
       </Space>
       <Space wrap>
@@ -285,15 +305,14 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
   return (
     <Modal
       title={
-        <Space>
-          <Tag color={STATUS_COLORS[sr.status]}>{sr.status}</Tag>
-          <Text strong>{sr.sr_number}</Text>
-          <Text type="secondary" style={{ fontWeight: 400 }}>
-            - {isDigitization
-              ? sr.project_name
-              : (sr.description?.slice(0, 55) + (sr.description?.length > 55 ? '…' : ''))}
+        // The number never wraps; the subject takes what is left and is cut with an ellipsis.
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, paddingRight: 28 }}>
+          <Tag color={STATUS_COLORS[sr.status]} style={{ margin: 0 }}>{sr.status}</Tag>
+          <Text strong style={{ whiteSpace: 'nowrap' }}>{sr.sr_number}</Text>
+          <Text type="secondary" ellipsis style={{ fontWeight: 400, minWidth: 0 }}>
+            {isDigitization ? sr.project_name : sr.description}
           </Text>
-        </Space>
+        </div>
       }
       open={open}
       onCancel={onClose}
@@ -304,11 +323,13 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         // Capped relative to the actual viewport (not a flat vh guess) so the title
         // and footer always stay on-screen - only the body scrolls internally,
         // no matter how short the browser window is.
-        body: { maxHeight: isMobile ? 'calc(100vh - 180px)' : 'calc(100vh - 220px)', overflowY: 'auto', paddingBottom: 8 },
+        body: { maxHeight: isMobile ? 'calc(100dvh - 250px)' : 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden', paddingBottom: 8 },
       }}
     >
       {/* ── VIEW MODE ── */}
       {!editMode && (
+        <div style={{ position: 'relative' }}>
+        {stamp && <div className="popup-stamp"><InkStamp key={`${sr.id}-${stamp.label}`} {...stamp} /></div>}
         <Descriptions bordered column={isMobile ? 1 : 2} size="small" style={{ marginBottom: 16 }}>
           <Descriptions.Item label="SR Number">{sr.sr_number}</Descriptions.Item>
           <Descriptions.Item label="Category"><Tag>{sr.category}</Tag></Descriptions.Item>
@@ -365,6 +386,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
             <Text type="secondary">{sr.added_by_name || '-'} · {fmtDT(sr.created_at)}</Text>
           </Descriptions.Item>
         </Descriptions>
+        </div>
       )}
 
       {/* ── EDIT MODE ── */}
@@ -382,7 +404,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item name="pending_with" label="Pending With">
-                <Select mode="tags" options={pendingWithOptions} filterOption={filterOption} tokenSeparators={[',']} />
+                <Select mode="tags" options={pendingWithOptions} optionRender={renderPerson} popupMatchSelectWidth={320} filterOption={filterOption} tokenSeparators={[',']} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
@@ -450,7 +472,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
                 </Col>
                 <Col xs={24} sm={12}>
                   <Form.Item name="pending_with" label="Pending With">
-                    <Select mode="tags" options={pendingWithOptions} filterOption={filterOption} tokenSeparators={[',']} />
+                    <Select mode="tags" options={pendingWithOptions} optionRender={renderPerson} popupMatchSelectWidth={320} filterOption={filterOption} tokenSeparators={[',']} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -476,7 +498,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         <Space><CommentOutlined /> Comments ({(sr.comments || []).length})</Space>
       </Divider>
 
-      <div style={{ maxHeight: 240, overflowY: 'auto', marginBottom: 12 }}>
+      <FadeScroll maxHeight={240} style={{ marginBottom: 12 }}>
         <div ref={commentsEndRef} />
         {(sr.comments || []).length === 0
           ? <Empty description="No comments yet" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ margin: '12px 0' }} />
@@ -498,7 +520,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
             </div>
           ))
         }
-      </div>
+      </FadeScroll>
 
       {canComment && (
         <Space.Compact style={{ width: '100%' }}>
@@ -533,7 +555,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           Never changed since it was set to {fmt(sr[closureDateField])}.
         </Text>
       ) : (
-        <Timeline items={closureTimelineItems} />
+        <FadeScroll maxHeight={260}><Timeline style={{ paddingTop: 6 }} items={closureTimelineItems} /></FadeScroll>
       )}
 
       {/* ── Pending With / Assigned To trail ── */}
@@ -549,7 +571,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           Never changed since Pending With was set to {sr.pending_with || '(empty)'}.
         </Text>
       ) : (
-        <Timeline items={ownershipTimelineItems} />
+        <FadeScroll maxHeight={260}><Timeline style={{ paddingTop: 6 }} items={ownershipTimelineItems} /></FadeScroll>
       )}
 
       {/* ── Change History ── */}
@@ -558,7 +580,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           <Divider orientation="left" style={{ margin: '16px 0 12px' }}>
             <Space><HistoryOutlined /> Field Change History</Space>
           </Divider>
-          <Timeline items={historyItems} />
+          <FadeScroll maxHeight={320}><Timeline style={{ paddingTop: 6 }} items={historyItems} /></FadeScroll>
         </>
       )}
     </Modal>

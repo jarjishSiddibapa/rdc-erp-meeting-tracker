@@ -2,11 +2,13 @@ const express = require('express');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { splitPendingWith, normalizePendingWith, buildPendingWithClause } = require('../utils/pendingWith');
+const { localDate } = require('../utils/localDate');
 
 const router = express.Router();
 router.use(authenticate);
 
-const VALID_STATUSES = ['Open', 'In Progress', 'Pending', 'On Hold', 'Closed'];
+const VALID_STATUSES = ['Open', 'In Progress', 'Pending', 'On Hold', 'Pending with User', 'Closed'];
+const MAX_PAGE_SIZE = 100000; // the Excel export asks for everything in one page
 
 // admin/editor can write either category, as before. A viewer normally can't write at all,
 // except one narrow carve-out: an admin can flag a specific viewer (users.can_edit_digitization)
@@ -58,11 +60,44 @@ const SORTABLE_FIELDS = {
   last_comment_at: 'last_comment_at',
 };
 
-const insertHistory = (sr_id, field, oldVal, newVal, changedBy) =>
-  pool.execute(
-    'INSERT INTO sr_history (sr_id, field_changed, old_value, new_value, changed_by) VALUES (?, ?, ?, ?, ?)',
-    [sr_id, field, oldVal, newVal, changedBy]
-  );
+// Dates that are not filled in, and blank text, go to the bottom in both sort directions.
+const BLANKS_LAST_DATES = ['creation_date', 'expected_closure_date', 'target_date', 'last_comment_at'];
+const BLANKS_LAST_TEXT = ['description', 'scope', 'type', 'created_by_name', 'pending_with', 'assigned_to', 'project_name', 'process_owner'];
+
+function orderBy(sortField, sortOrder) {
+  const dir = sortOrder === 'ascend' ? 'ASC' : 'DESC';
+  // The id tie-breaker keeps a record from showing up on two pages when many share the sorted value.
+  const tie = 's.id DESC';
+  if (sortField === 'sr_number') return `ORDER BY CAST(s.sr_number AS SIGNED) ${dir}, s.sr_number ${dir}, ${tie}`;
+  const column = sortField === 'last_comment_at' ? 'lc.commented_at' : SORTABLE_FIELDS[sortField];
+  if (BLANKS_LAST_DATES.includes(sortField)) return `ORDER BY (${column} IS NULL) ASC, ${column} ${dir}, ${tie}`;
+  if (BLANKS_LAST_TEXT.includes(sortField)) return `ORDER BY (COALESCE(${column}, '') = '') ASC, ${column} ${dir}, ${tie}`;
+  return `ORDER BY ${column} ${dir}, ${tie}`;
+}
+
+// % and _ typed into the search box are text to look for, not wildcards.
+const likeTerm = search => `%${String(search).replace(/[\\%_]/g, '\\$&')}%`;
+
+// A record change and its timeline rows are saved together or not at all.
+async function saveWithHistory(sql, params, srId, entries, userId) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.execute(sql, params);
+    for (const entry of entries) {
+      await conn.execute(
+        'INSERT INTO sr_history (sr_id, field_changed, old_value, new_value, changed_by) VALUES (?, ?, ?, ?, ?)',
+        [srId, entry.field, entry.old, entry.new, userId]
+      );
+    }
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
 
 // List SRs with optional filters
 router.get('/', async (req, res, next) => {
@@ -102,21 +137,19 @@ router.get('/', async (req, res, next) => {
     addPendingWithFilter('s.pending_with', pendingWith);
     addInFilter('s.assigned_to', assignedTo);
     if (search) {
-      where += ' AND (s.sr_number LIKE ? OR s.description LIKE ? OR s.project_name LIKE ? OR s.pending_with LIKE ? OR s.created_by_name LIKE ? OR s.assigned_to LIKE ?)';
-      const like = `%${search}%`;
-      params.push(like, like, like, like, like, like);
+      where += ' AND (s.sr_number LIKE ? OR s.description LIKE ? OR s.project_name LIKE ? OR s.process_owner LIKE ? OR s.pending_with LIKE ? OR s.created_by_name LIKE ? OR s.assigned_to LIKE ?)';
+      const like = likeTerm(search);
+      params.push(like, like, like, like, like, like, like);
     }
 
     let orderClause = category === 'Digitization'
-      ? "ORDER BY (s.status = 'Closed') ASC, CAST(s.sr_number AS SIGNED) ASC, s.sr_number ASC"
-      : "ORDER BY (s.status = 'Closed') ASC, pending_since_days DESC";
-    if (sortField && SORTABLE_FIELDS[sortField]) {
-      const dir = sortOrder === 'ascend' ? 'ASC' : 'DESC';
-      orderClause = `ORDER BY ${SORTABLE_FIELDS[sortField]} ${dir}`;
-    }
+      ? "ORDER BY (s.status = 'Closed') ASC, CAST(s.sr_number AS SIGNED) ASC, s.sr_number ASC, s.id ASC"
+      : "ORDER BY (s.status = 'Closed') ASC, pending_since_days DESC, s.id DESC";
+    if (sortField && Object.hasOwn(SORTABLE_FIELDS, sortField)) orderClause = orderBy(sortField, sortOrder);
 
-    const lim = parseInt(limit);
-    const offset = (parseInt(page) - 1) * lim;
+    const lim = Math.min(Math.max(parseInt(limit, 10) || 50, 1), MAX_PAGE_SIZE);
+    const pageNumber = Math.max(parseInt(page, 10) || 1, 1);
+    const offset = (pageNumber - 1) * lim;
 
     // Count and data don't depend on each other — run them concurrently instead of back to
     // back. The three separate correlated subqueries this used to run per row for the last
@@ -156,7 +189,7 @@ router.get('/', async (req, res, next) => {
     ]);
     const total = totalRows[0].n;
 
-    res.json({ data: rows, total, page: parseInt(page), limit: lim });
+    res.json({ data: rows, total, page: pageNumber, limit: lim });
   } catch (e) { next(e); }
 });
 
@@ -239,6 +272,9 @@ router.post('/', async (req, res, next) => {
     );
     if (existingRows[0]) return res.status(409).json({ message: `SR ${sr_number} already exists` });
 
+    if (req.body.status && !VALID_STATUSES.includes(req.body.status))
+      return res.status(400).json({ message: 'Invalid status' });
+
     if (category === 'Digitization' && !req.body.project_name)
       return res.status(400).json({ message: 'Project Name is required for Digitization' });
     if (category === 'SR') {
@@ -291,6 +327,9 @@ router.put('/:id', async (req, res, next) => {
     if (!canWriteCategory(req.user, sr.category))
       return res.status(403).json({ message: 'Insufficient permissions' });
 
+    if (req.body.status !== undefined && !VALID_STATUSES.includes(req.body.status))
+      return res.status(400).json({ message: 'Invalid status' });
+
     if (req.body.status === 'Closed' && req.user.role !== 'admin')
       return res.status(403).json({ message: 'Only admin can close an SR' });
     // Reopening (status leaving Closed) is admin-only too, same as the dedicated
@@ -329,13 +368,12 @@ router.put('/:id', async (req, res, next) => {
     const pendingWithChanged = historyEntries.some(h => h.field === 'pending_with');
     const pendingSinceChanged = historyEntries.some(h => h.field === 'pending_since_date');
     if (pendingWithChanged && !pendingSinceChanged) {
-      const today = new Date().toISOString().split('T')[0];
       updates.push('pending_since_date = ?');
-      params.push(today);
+      params.push(localDate());
     }
 
     if (req.body.status === 'Closed' && sr.status !== 'Closed') {
-      const cd = new Date().toISOString().split('T')[0];
+      const cd = localDate();
       updates.push('closed_date = ?'); params.push(cd);
       historyEntries.push({ field: 'closed_date', old: null, new: cd });
     } else if (req.body.status && req.body.status !== 'Closed' && sr.status === 'Closed') {
@@ -347,11 +385,7 @@ router.put('/:id', async (req, res, next) => {
     updates.push('updated_by = ?');
     params.push(req.user.id, req.params.id);
 
-    await pool.execute(`UPDATE srs SET ${updates.join(', ')} WHERE id = ?`, params);
-
-    for (const h of historyEntries) {
-      await insertHistory(req.params.id, h.field, h.old, h.new, req.user.id);
-    }
+    await saveWithHistory(`UPDATE srs SET ${updates.join(', ')} WHERE id = ?`, params, req.params.id, historyEntries, req.user.id);
 
     const [updatedRows] = await pool.execute(`
       SELECT s.*, u1.full_name as added_by_name, u2.full_name as updated_by_name
@@ -370,12 +404,11 @@ router.post('/:id/close', requireRole('admin'), async (req, res, next) => {
     if (!sr) return res.status(404).json({ message: 'SR not found' });
     if (sr.status === 'Closed') return res.status(400).json({ message: 'SR is already closed' });
 
-    const cd = new Date().toISOString().split('T')[0];
-    await pool.execute(
+    await saveWithHistory(
       `UPDATE srs SET status = 'Closed', closed_date = ?, updated_by = ? WHERE id = ?`,
-      [cd, req.user.id, req.params.id]
+      [localDate(), req.user.id, req.params.id],
+      req.params.id, [{ field: 'status', old: sr.status, new: 'Closed' }], req.user.id
     );
-    await insertHistory(req.params.id, 'status', sr.status, 'Closed', req.user.id);
 
     res.json({ message: 'SR closed successfully' });
   } catch (e) { next(e); }
@@ -389,11 +422,11 @@ router.post('/:id/reopen', requireRole('admin'), async (req, res, next) => {
     if (!sr) return res.status(404).json({ message: 'SR not found' });
     if (sr.status !== 'Closed') return res.status(400).json({ message: 'SR is not closed' });
 
-    await pool.execute(
+    await saveWithHistory(
       `UPDATE srs SET status = 'Open', closed_date = NULL, updated_by = ? WHERE id = ?`,
-      [req.user.id, req.params.id]
+      [req.user.id, req.params.id],
+      req.params.id, [{ field: 'status', old: 'Closed', new: 'Open' }], req.user.id
     );
-    await insertHistory(req.params.id, 'status', 'Closed', 'Open', req.user.id);
 
     res.json({ message: 'SR reopened successfully' });
   } catch (e) { next(e); }
@@ -404,8 +437,10 @@ router.delete('/:id', requireRole('admin'), async (req, res, next) => {
   try {
     const [rows] = await pool.execute('SELECT id FROM srs WHERE id = ? AND is_deleted = 0', [req.params.id]);
     if (!rows[0]) return res.status(404).json({ message: 'SR not found' });
-    await pool.execute('UPDATE srs SET is_deleted = 1, updated_by = ? WHERE id = ?', [req.user.id, req.params.id]);
-    await insertHistory(req.params.id, 'is_deleted', '0', '1', req.user.id);
+    await saveWithHistory(
+      'UPDATE srs SET is_deleted = 1, updated_by = ? WHERE id = ?', [req.user.id, req.params.id],
+      req.params.id, [{ field: 'is_deleted', old: '0', new: '1' }], req.user.id
+    );
     res.json({ message: 'SR deleted' });
   } catch (e) { next(e); }
 });
@@ -554,9 +589,9 @@ router.get('/stats/summary', async (req, res, next) => {
     addPendingWithFilter('pending_with', pendingWith);
     addInFilter('assigned_to', assignedTo);
     if (search) {
-      where += ' AND (sr_number LIKE ? OR description LIKE ? OR project_name LIKE ? OR pending_with LIKE ? OR created_by_name LIKE ? OR assigned_to LIKE ?)';
-      const like = `%${search}%`;
-      params.push(like, like, like, like, like, like);
+      where += ' AND (sr_number LIKE ? OR description LIKE ? OR project_name LIKE ? OR process_owner LIKE ? OR pending_with LIKE ? OR created_by_name LIKE ? OR assigned_to LIKE ?)';
+      const like = likeTerm(search);
+      params.push(like, like, like, like, like, like, like);
     }
 
     const [rows] = await pool.query(`

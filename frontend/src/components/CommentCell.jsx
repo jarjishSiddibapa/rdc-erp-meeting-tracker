@@ -72,12 +72,12 @@ export default function CommentCell({ srId, lastComment, lastCommentAt }) {
       onOpenChange={handleOpenChange}
     >
       <div style={{ cursor: 'pointer' }}>
-        <Text style={{
+        <span style={{
           borderBottom: '1px dotted currentColor',
-          display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
         }}>
           {lastComment}
-        </Text>
+        </span>
         <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{fmtDT(lastCommentAt)}</div>
       </div>
     </Popover>

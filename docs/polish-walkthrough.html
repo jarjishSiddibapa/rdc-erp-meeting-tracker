@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDC ERP polish pass: before and after</title>
+<style>
+  :root { --brand: #00b51a; --deep: #066a18; --ink: #16251a; --soft: #6b7c70; --bad: #cf1322; --line: #e1ebe3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #f4f8f5; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 18px 0 4px; }
+  p.sub { margin: 0; color: var(--soft); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; color: var(--ink); }
+  button[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .bar { height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); }
+  .bar.run i { animation: fill 7s linear forwards; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-height: 230px; }
+  .box h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+  .box.after { border-color: rgba(0,181,26,.5); }
+  .row { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; animation: rise .5s ease-out backwards; }
+  .row:nth-child(3) { animation-delay: .5s; } .row:nth-child(4) { animation-delay: 1.1s; } .row:nth-child(5) { animation-delay: 1.7s; }
+  .no { color: var(--bad); font-weight: 600; } .yes { color: var(--deep); font-weight: 600; }
+  .screen { border: 2px solid #c9d6cc; border-radius: 10px; position: relative; overflow: hidden; margin: 0 auto; }
+  .laptop { width: 220px; height: 130px; } .phone { width: 110px; height: 190px; }
+  .col { padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .blk { height: 14px; border-radius: 4px; background: #dce7df; flex: none; }
+  .blk.go { background: var(--brand); }
+  .fold { position: absolute; left: 0; right: 0; bottom: 0; border-top: 2px dashed var(--bad); }
+  .menu { position: absolute; inset: 0 34px 0 0; background: #24362a; animation: slideout 1.2s ease-in .9s both; }
+  .shut { position: absolute; inset: 0 34px 0 0; background: #24362a; transform: translateX(-100%); }
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 120px; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .chart b { flex: 1; background: var(--brand); border-radius: 4px 4px 0 0; transform-origin: bottom; }
+  .chart.grow b { animation: grow .7s cubic-bezier(.2,.9,.3,1) backwards; }
+  .chart.grow b:nth-child(2) { animation-delay: .08s; } .chart.grow b:nth-child(3) { animation-delay: .16s; } .chart.grow b:nth-child(4) { animation-delay: .24s; }
+  .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .tiles { display: flex; gap: 5px; align-items: flex-start; }
+  .tiles span { flex: 1; border-radius: 6px; background: #1677ff; color: #fff; text-align: center; font-size: 11px; padding: 8px 2px; }
+  .tiles.even { align-items: stretch; }
+  .tiles.even span { display: flex; align-items: center; justify-content: center; transition: transform .14s; }
+  .tiles.even span:hover { transform: translateY(-3px); }
+  .why { margin-top: 12px; color: var(--soft); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes grow { from { transform: scaleY(0); } }
+  @keyframes fill { to { transform: scaleX(1); } }
+  @keyframes slideout { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  @media (prefers-reduced-motion: reduce) { *, .bar.run i { animation: none !important; } .menu { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Polish pass: what changed</h1>
+  <p class="sub">Pick a topic, or press Play to walk through them. Arrow keys also work.</p>
+  <nav id="tabs" role="tablist"></nav>
+  <div class="bar" id="bar"><i></i></div>
+  <section id="stage" aria-live="polite"></section>
+  <nav>
+    <button id="prev">Back</button>
+    <button id="play">Play</button>
+    <button id="next">Next</button>
+    <button id="replay">Replay animation</button>
+  </nav>
+</main>
+<script>
+  const row = html => `<div class="row">${html}</div>`;
+  const blocks = (n, go) => `<div class="col">${Array.from({ length: n }, (_, i) => `<div class="blk${i === go ? ' go' : ''}"></div>`).join('')}</div>`;
+  const chart = grow => `<div class="chart${grow ? ' grow' : ''}"><b style="height:45%"></b><b style="height:90%"></b><b style="height:65%"></b><b style="height:30%"></b></div>`;
+  const long = 'Deployment planned for the weekend, will confirm after testing on the cloned instance. Waiting for the plant to send the corrected file, then the report has to be run again and checked against the dispatch note.';
+  const scenes = [
+    { tab: 'Dates', title: 'Work done after midnight gets the right date',
+      before: row('Close an SR at <b>02:00 on 12 Dec</b>') + row('Server asks for the date in London time') + row('Saved as <span class="no">11 Dec</span>'),
+      after: row('Close an SR at <b>02:00 on 12 Dec</b>') + row('Server uses its own local date') + row('Saved as <span class="yes">12 Dec</span>'),
+      why: 'This affected everything closed or reassigned between midnight and 05:30.' },
+    { tab: 'Sign-in', title: 'An expired sign-in takes you to the login page',
+      before: row('Your session runs out') + row('<span class="no">Error popups</span> on every screen') + row('You have to sign out by hand'),
+      after: row('Your session runs out') + row('The app notices') + row('<span class="yes">Login page</span> opens'),
+      why: 'The server now answers with the code the app treats as "sign in again".' },
+    { tab: 'Saving', title: 'A change and its history are saved together',
+      before: row('Status changes <span class="yes">saved</span>') + row('Something fails') + row('History line <span class="no">missing</span>'),
+      after: row('Status change + history line') + row('Saved as one step') + row('<span class="yes">Both</span> are saved, or <span class="yes">neither</span>'),
+      why: 'Lists also put blank dates last, never repeat a row across pages, and treat % and _ in search as ordinary text.' },
+    { tab: 'List', title: 'Service Requests list is tidier',
+      before: `<div class="row">${long}</div><div class="tiles"><span>Open<br>15</span><span>Pending with<br>User<br>7</span><span>Closed<br>21</span></div>`,
+      after: `<div class="row"><span class="clamp">${long}</span></div><div class="tiles even"><span>Open<br>15</span><span>Pending with User<br>7</span><span>Closed<br>21</span></div>`,
+      why: 'Comments stop at three lines (click for the history). Tiles are one height, lift on hover and work from the keyboard. The toolbar fits on one line.' },
+    { tab: 'Laptop', title: 'Login fits a laptop screen',
+      before: `<div class="screen laptop">${blocks(9, 7)}<div class="fold"></div></div><p class="no">Sign In sits at the edge; the page scrolls.</p>`,
+      after: `<div class="screen laptop">${blocks(6, 4)}</div><p class="yes">Everything visible, no scrolling.</p>`,
+      why: 'Popups no longer scroll sideways, chart axes show whole numbers, repeated page titles are gone and all six Update Tasks tabs fit.' },
+    { tab: 'Phone', title: 'On a phone the menu stays closed',
+      before: `<div class="screen phone">${blocks(8, 6)}<div class="menu"></div></div><p class="no">Menu flashes open, then slides away.</p>`,
+      after: `<div class="screen phone">${blocks(8, 6)}<div class="shut"></div></div><p class="yes">Page shows straight away.</p>`,
+      why: 'The SR popup also fits the phone screen, with its buttons on screen and headings no longer cut off.' },
+    { tab: 'Logo', title: 'The company logo now appears',
+      before: row('Logo file sat in <b>frontend/</b>') + row('The app only picks up <b>frontend/public/</b>') + row('Screens showed a <span class="no">plain RDC badge</span>'),
+      after: row('A lighter copy is in <b>frontend/public/</b>') + '<div class="row"><img src="../frontend/public/rdc-logo.png" alt="RDC logo" style="display:block;width:190px;margin:0 auto"></div>' + row('Shown on <span class="yes">login and sidebar</span>'),
+      why: 'The original file is left where it was.' },
+    { tab: 'Animations', title: 'A little movement, only on entry',
+      before: chart(false) + '<p class="why">Bars appear all at once.</p>',
+      after: chart(true) + '<p class="why">Bars grow into place; each page rises in gently.</p>',
+      why: 'It does not replay when data refreshes, and it is off for people who ask their computer for reduced motion.' },
+  ];
+
+  const $ = id => document.getElementById(id);
+  let at = 0, timer = null;
+  function show(i) {
+    at = (i + scenes.length) % scenes.length;
+    const s = scenes[at];
+    $('stage').innerHTML = `<h2>${s.title}</h2><div class="pair"><div class="box"><h3>Before</h3>${s.before}</div><div class="box after"><h3>Now</h3>${s.after}</div></div><p class="why">${s.why}</p>`;
+    [...$('tabs').children].forEach((b, n) => b.setAttribute('aria-selected', n === at));
+    const bar = $('bar'); bar.classList.remove('run'); void bar.offsetWidth; if (timer) bar.classList.add('run');
+  }
+  function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; $('bar').classList.remove('run'); }
+  function play() {
+    if (timer) return stop();
+    timer = setInterval(() => show(at + 1), 7000);
+    $('play').textContent = 'Pause';
+    show(at);
+  }
+  scenes.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = s.tab; b.setAttribute('role', 'tab');
+    b.onclick = () => { stop(); show(i); };
+    $('tabs').append(b);
+  });
+  $('prev').onclick = () => { stop(); show(at - 1); };
+  $('next').onclick = () => { stop(); show(at + 1); };
+  $('replay').onclick = () => show(at);
+  $('play').onclick = play;
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+  show(0);
+</script>
+</body>
+</html>

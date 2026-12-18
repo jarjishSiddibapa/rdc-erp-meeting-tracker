@@ -8,6 +8,8 @@ import {
 } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
 import { LoadingNotice } from '../components/ui/LoadingNotice';
+import { DrawnRule } from '../components/motion/basics';
+import ClosedShowcase from '../components/motion/ClosedShowcase';
 import DashboardHome from './DashboardHome';
 
 // Keep route chunks small, then warm them while the browser is idle so the first click feels
@@ -85,14 +87,15 @@ export default function Dashboard() {
     if (saved && ALL_KEYS.includes(saved) && (isAdmin || !adminOnlyKeys.includes(saved))) return saved;
     return 'home';
   });
-  const [collapsed, setCollapsed] = useState(false);
+  // A phone starts with the menu closed, so it never flashes open over the page and slides away.
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 768);
   const [navTarget, setNavTarget] = useState({ category: null, pendingWith: '' });
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
 
   // md breakpoint (>=768px) and up gets the pinned, pushable sidebar; below that the
   // sidebar becomes a full-height overlay so it never squeezes data tables into a sliver.
-  const isMobile = !screens.md;
+  const isMobile = screens.md === undefined ? window.innerWidth < 768 : !screens.md;
 
   useEffect(() => { setCollapsed(isMobile); }, [isMobile]);
   useEffect(() => { sessionStorage.setItem('activeKey', activeKey); }, [activeKey]);
@@ -253,7 +256,10 @@ export default function Dashboard() {
                 {collapsed ? <MenuUnfoldOutlined style={{ fontSize: 16 }} /> : <MenuFoldOutlined style={{ fontSize: 16 }} />}
               </div>
             </Tooltip>
-            <Text strong style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{TITLES[activeKey] || ''}</Text>
+            <span key={activeKey} style={{ display: 'inline-block', lineHeight: 1.2 }}>
+              <Text strong style={{ fontSize: 15, whiteSpace: 'nowrap', display: 'block' }}>{TITLES[activeKey] || ''}</Text>
+              <DrawnRule />
+            </span>
           </Space>
 
           <Space size={{ xs: 10, sm: 20 }}>
@@ -273,7 +279,7 @@ export default function Dashboard() {
             overflowY: 'auto', overflowX: 'hidden', width: '100%',
           }}
         >
-          <div style={{ position: 'relative', minWidth: 0 }}>
+          <div key={activeKey} className="page-enter" style={{ position: 'relative', minWidth: 0 }}>
             <Suspense fallback={<LoadingNotice />}>
               {renderContent()}
             </Suspense>
@@ -287,6 +293,7 @@ export default function Dashboard() {
           updated & maintained by Jarjish :)
         </Footer>
       </Layout>
+      <ClosedShowcase />
     </Layout>
   );
 }

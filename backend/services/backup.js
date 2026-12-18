@@ -179,7 +179,17 @@ function scheduleFromSettings(settings) {
   console.log(`Automatic backups scheduled daily at ${String(settings.hour).padStart(2, '0')}:${String(settings.minute).padStart(2, '0')}`);
 }
 
+// A run still marked "running" long after it started was cut off: the app stopped in the middle of the dump. The hour of
+// grace is for a second copy of the app sharing this database, which may be running a backup right now.
+async function failInterruptedRuns() {
+  await pool.execute(
+    `UPDATE backup_runs SET status = 'failed', message = 'Interrupted: the app stopped before this backup finished'
+     WHERE status = 'running' AND started_at < NOW() - INTERVAL 1 HOUR`
+  );
+}
+
 async function initScheduler() {
+  await failInterruptedRuns();
   scheduleFromSettings(await getSettings());
 }
 

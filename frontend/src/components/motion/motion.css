@@ -1,0 +1,259 @@
+/* Motion layer for the RDC ERP. CSS and SVG only, so the data-heavy screens stay light.
+   The global reduced-motion rule in index.css switches all of it off for people who ask. */
+
+/* ── Pressable buttons: a solid bottom edge that compresses when pushed ── */
+.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) {
+  box-shadow: 0 3px 0 var(--brand-deep), 0 6px 14px rgba(4, 138, 23, 0.18) !important;
+}
+.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--brand-deep), 0 2px 5px rgba(4, 138, 23, 0.18) !important;
+}
+.ant-btn.ant-btn-default:not(:disabled):not(.ant-btn-dangerous) {
+  box-shadow: 0 2px 0 rgba(20, 60, 32, 0.12);
+}
+.ant-btn.ant-btn-default:not(:disabled):not(.ant-btn-dangerous):active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(20, 60, 32, 0.12);
+}
+
+/* ── Loader: the RDC badge draws its outline, then fills ── */
+.trace-loader { display: inline-block; overflow: visible; }
+.trace-loader .trace-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: trace-draw 2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.trace-loader .trace-fill { fill: var(--brand); animation: trace-fill 2s ease-in-out infinite; }
+.trace-loader text { fill: #fff; font: 800 21px Arial, Helvetica, sans-serif; animation: trace-fill 2s ease-in-out infinite; }
+@keyframes trace-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  85% { stroke-dashoffset: 0; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes trace-fill {
+  0%, 40% { opacity: 0; }
+  65%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── Hold to confirm ── */
+.hold-btn { position: relative; overflow: hidden; user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+.hold-btn .hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(207, 19, 34, 0.2);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+  pointer-events: none;
+}
+.hold-btn.is-safe .hold-fill { background: rgba(0, 181, 26, 0.22); }
+.hold-btn.is-holding .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms) linear; }
+.hold-btn.is-nudged { animation: hold-nudge 320ms ease-in-out; }
+.hold-btn > span:not(.hold-fill) { position: relative; }
+@keyframes hold-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.undo-bar { height: 3px; margin-top: 10px; border-radius: 3px; background: #e4ebe6; overflow: hidden; }
+.undo-bar i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform-origin: left center;
+  animation: undo-drain var(--undo-ms) linear forwards;
+}
+@keyframes undo-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ── Buttons whose label and width follow what they are doing ── */
+.morph-btn { overflow: hidden; }
+.morph-track {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  transition: width 260ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.morph-label { display: inline-flex; align-items: center; gap: 8px; }
+.morph-label.is-entering { animation: morph-in 240ms ease-out both; }
+.morph-dots { display: inline-flex; gap: 3px; }
+.morph-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: morph-dot 900ms ease-in-out infinite; }
+.morph-dots i:nth-child(2) { animation-delay: 150ms; }
+.morph-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes morph-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes morph-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* ── File drop zones that lean toward the file you are dragging ── */
+.drop-zone { position: relative; border-radius: 12px; transition: transform 160ms ease-out, box-shadow 160ms ease-out; }
+.drop-zone.is-armed { transform: translate(var(--pull-x, 0), var(--pull-y, 0)); box-shadow: 0 0 0 3px rgba(0, 181, 26, 0.25), 0 14px 34px rgba(0, 120, 20, 0.18); }
+.drop-zone.is-armed .ant-upload-drag { border-color: var(--brand) !important; background: #f1fbf2 !important; }
+.drop-zone.is-armed .ant-upload-drag-icon { animation: drop-bob 700ms ease-in-out infinite; }
+.drop-zone .drop-scan { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none; }
+.drop-zone .drop-scan::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 46px;
+  background: linear-gradient(to bottom, transparent, rgba(0, 181, 26, 0.22), transparent);
+  border-bottom: 2px solid var(--brand);
+  animation: drop-scan 1.3s linear infinite;
+}
+@keyframes drop-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes drop-scan { from { top: -46px; } to { top: 100%; } }
+
+/* ── Text that decodes when it changes ── */
+.decode-text { font-variant-numeric: tabular-nums; white-space: pre; }
+
+/* ── Ink stamp ── */
+.ink-stamp {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 3px double currentColor;
+  border-radius: 8px;
+  font: 800 15px/1.3 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  transform: rotate(-9deg);
+  pointer-events: none;
+  animation: stamp-thump 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 180ms both;
+}
+@keyframes stamp-thump {
+  from { opacity: 0; transform: rotate(-9deg) scale(2.1); }
+  to { opacity: 0.85; transform: rotate(-9deg) scale(1); }
+}
+
+/* The small stamp in the corner of the SR popup */
+.popup-stamp { position: absolute; top: 4px; right: 14px; z-index: 2; pointer-events: none; }
+
+/* ── Closing ticket: stub, perforation, body, foil edge ── */
+.sr-ticket {
+  --notch: 9px;
+  position: relative;
+  display: flex;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(20, 72, 35, 0.14);
+}
+.sr-ticket-stub {
+  position: relative;
+  flex: 0 0 158px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 14px 16px 14px 22px;
+  border-radius: 12px 0 0 12px;
+  color: #eafff0;
+  background: linear-gradient(150deg, #0d3b1b, #066a18);
+  -webkit-mask: radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+                radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+          mask: radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+                radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.sr-ticket-stub small { opacity: 0.75; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+.sr-ticket-stub strong { font-size: 20px; line-height: 1.2; word-break: break-all; }
+.sr-ticket-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid #e3ebe5;
+  border-left: 2px dashed #c4d3c8;
+  border-radius: 0 12px 12px 0;
+}
+.sr-ticket-title {
+  margin: 0 0 8px;
+  font-weight: 650;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sr-ticket-facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; }
+.sr-ticket-facts div { min-width: 0; }
+.sr-ticket-facts dt { color: #7b8b80; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+.sr-ticket-facts dd { margin: 0; font-size: 13px; font-weight: 600; }
+.sr-ticket .ink-stamp { position: absolute; top: 12px; right: 14px; }
+.foil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  border-radius: 12px 0 0 12px;
+  background: linear-gradient(160deg, #b6ffd0, #8fd8ff 22%, #d8b8ff 40%, #ffe6a3 58%, #9dffc4 76%, #8fd8ff);
+  background-size: 100% 320%;
+  background-position: 0 var(--foil, 20%);
+  transition: background-position 200ms ease-out;
+}
+@media (max-width: 576px) {
+  .sr-ticket { flex-direction: column; }
+  .sr-ticket-stub { flex: none; border-radius: 12px 12px 0 0; -webkit-mask: none; mask: none; }
+  .sr-ticket-body { border-left: 1px solid #e3ebe5; border-top: 2px dashed #c4d3c8; border-radius: 0 0 12px 12px; }
+  .foil { border-radius: 12px 0 0 0; }
+}
+
+.closed-card .sr-ticket-body { min-height: 150px; padding-top: 18px; }
+.closed-card .sr-ticket-title { padding-right: 0; margin-top: 44px; }
+.closed-card .ink-stamp { font-size: 28px; padding: 4px 18px; top: 12px; animation-delay: 420ms; }
+
+/* ── Scroll areas that fade where there is more to see ── */
+.fade-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.fade-scroll.more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30px); mask-image: linear-gradient(to bottom, transparent, #000 30px); }
+.fade-scroll.more-below { -webkit-mask-image: linear-gradient(to top, transparent, #000 30px); mask-image: linear-gradient(to top, transparent, #000 30px); }
+.fade-scroll.more-above.more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+
+/* ── Hand-drawn underline ── */
+.drawn-rule { display: block; width: 100%; height: 7px; overflow: visible; }
+.drawn-rule path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+  animation: rule-draw 700ms ease-out 80ms both;
+}
+@keyframes rule-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* ── Backup tape ── */
+.tape { display: block; width: 100%; max-width: 280px; margin: 12px auto 0; }
+.tape .reel { transform-box: fill-box; transform-origin: center; }
+.tape.is-running .reel { animation: reel-spin 1.1s linear infinite; }
+.tape.is-running .ribbon { stroke-dasharray: 6 5; animation: ribbon-run 500ms linear infinite; }
+@keyframes reel-spin { to { transform: rotate(360deg); } }
+@keyframes ribbon-run { to { stroke-dashoffset: -22; } }
+
+/* Hold and undo bars show time left, so they keep moving even with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-btn.is-holding .hold-fill { transition-duration: var(--hold-ms) !important; }
+  .undo-bar i { animation-duration: var(--undo-ms) !important; }
+}
+
+/* ── Person picker rows ── */
+.person-option { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.person-option b {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, #00b51a, #066a18);
+  font-size: 11px;
+}
+.person-option .who { flex: 1; min-width: 0; }
+.person-option .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.person-option .who small { display: block; color: #7b8b80; font-size: 11px; line-height: 1.25; }
+.person-option .who small em { color: #cf1322; font-style: normal; font-weight: 600; }
+.person-option .load { flex: 0 0 56px; height: 5px; border-radius: 4px; background: #e8efe9; overflow: hidden; }
+.person-option .load i { display: block; height: 100%; background: var(--brand); }

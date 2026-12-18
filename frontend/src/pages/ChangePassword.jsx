@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { Reveal } from '../components/ui/Reveal';
 import BrandButton from '../components/ui/BrandButton';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 export default function ChangePassword() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -32,7 +32,6 @@ export default function ChangePassword() {
   return (
     <Reveal>
       <Card className="shadow-soft" style={{ maxWidth: 480, borderRadius: 10, position: 'relative', overflow: 'hidden' }}>
-        <Title level={5}>Change Password</Title>
         <Text type="secondary">Logged in as: {user?.full_name} ({user?.email})</Text>
 
         <Form form={form} layout="vertical" onFinish={onFinish} style={{ marginTop: 16 }}>

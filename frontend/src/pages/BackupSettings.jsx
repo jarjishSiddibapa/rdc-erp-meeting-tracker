@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Card, Switch, TimePicker, Input, Button, Table, Tag, Space, Typography,
-  message, Popconfirm, Tooltip, Statistic, Row, Col
+  message, Tooltip, Statistic, Row, Col
 } from 'antd';
 import {
-  CloudServerOutlined, PlayCircleOutlined, DownloadOutlined,
+  PlayCircleOutlined, DownloadOutlined,
   DeleteOutlined, CheckCircleFilled, CloseCircleFilled, SyncOutlined,
   MailOutlined, InfoCircleOutlined,
 } from '@ant-design/icons';
@@ -12,12 +12,14 @@ import dayjs from 'dayjs';
 import { backupAPI } from '../services/api';
 import { Reveal } from '../components/ui/Reveal';
 import TiltCard from '../components/ui/TiltCard';
-import BrandButton from '../components/ui/BrandButton';
+import MorphButton from '../components/motion/MorphButton';
+import HoldButton from '../components/motion/HoldButton';
+import TapeReels from '../components/motion/TapeReels';
 import { paginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
 import { matchesSearch, textSorter, numberSorter, dateSorter, filtersFrom } from '../utils/tableTools';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 function formatBytes(bytes) {
   if (!bytes) return '—';
@@ -70,16 +72,18 @@ export default function BackupSettings() {
     if (settings.email_enabled) {
       const bad = invalidRecipients(settings.email_recipients);
       const hasAny = String(settings.email_recipients || '').trim().length > 0;
-      if (!hasAny) return message.error('Add at least one email address to enable emailed backups.');
-      if (bad.length > 0) return message.error(`Not a valid email address: ${bad.join(', ')}`);
+      if (!hasAny) { message.error('Add at least one email address to enable emailed backups.'); return false; }
+      if (bad.length > 0) { message.error(`Not a valid email address: ${bad.join(', ')}`); return false; }
     }
     setSaving(true);
     try {
       const res = await backupAPI.updateSettings(settings);
       setSettings(res.data);
       message.success('Backup schedule saved');
+      return true;
     } catch (e) {
       message.error(e.response?.data?.message || 'Failed to save settings');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -91,8 +95,10 @@ export default function BackupSettings() {
       const res = await backupAPI.runNow();
       message.success(`Backup completed — ${formatBytes(res.data.size)}`);
       fetchAll();
+      return true;
     } catch (e) {
       message.error(e.response?.data?.message || 'Backup failed');
+      return false;
     } finally {
       setRunning(false);
     }
@@ -153,11 +159,10 @@ export default function BackupSettings() {
               <Button size="small" icon={<DownloadOutlined />} onClick={() => handleDownload(row.filename)} />
             </Tooltip>
           )}
-          <Popconfirm title="Remove this backup file?" onConfirm={() => handleDelete(row.filename)} okButtonProps={{ danger: true }}>
-            <Tooltip title="Delete file">
-              <Button size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <HoldButton
+            size="small" icon={<DeleteOutlined />} hint="Press and hold to remove this backup file"
+            onConfirm={() => handleDelete(row.filename)}
+          />
         </Space>
       )
     },
@@ -167,11 +172,6 @@ export default function BackupSettings() {
 
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <CloudServerOutlined style={{ fontSize: 20, color: '#00B51A' }} />
-        <Title level={5} style={{ margin: 0 }}>Backup Settings</Title>
-      </div>
-
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={16}>
           <Reveal>
@@ -224,7 +224,7 @@ export default function BackupSettings() {
                       </div>
                     </div>
 
-                    <BrandButton loading={saving} onClick={handleSave}>Save Schedule</BrandButton>
+                    <MorphButton brand label="Save Schedule" busyLabel="Saving" doneLabel="Saved" disabled={saving} onRun={handleSave} />
                   </Space>
                 )}
               </Card>
@@ -238,9 +238,16 @@ export default function BackupSettings() {
                 <Statistic title="Last successful backup"
                   value={lastSuccess ? dayjs(lastSuccess.started_at).fromNow?.() ?? dayjs(lastSuccess.started_at).format('DD-MMM hh:mm A') : 'None yet'}
                 />
-                <BrandButton variant="ghost" block icon={<PlayCircleOutlined />} loading={running} onClick={handleRunNow} style={{ marginTop: 16 }}>
-                  Run Backup Now
-                </BrandButton>
+                <TapeReels
+                  running={running || history[0]?.status === 'running'}
+                  title="RDC ERP BACKUP"
+                  detail={running ? 'Recording now…' : lastSuccess ? `${dayjs(lastSuccess.started_at).format('DD-MMM-YYYY hh:mm A')} · ${formatBytes(lastSuccess.size_bytes)}` : 'No backup yet'}
+                />
+                <MorphButton
+                  brand variant="ghost" block icon={<PlayCircleOutlined />} label="Run Backup Now"
+                  busyLabel="Backing up" doneLabel="Backed up" disabled={running} onRun={handleRunNow}
+                  style={{ marginTop: 16 }}
+                />
               </Card>
             </TiltCard>
           </Reveal>

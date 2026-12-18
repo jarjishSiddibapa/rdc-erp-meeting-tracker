@@ -140,6 +140,13 @@ app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
 app.use((err, req, res, next) => {
   console.error(err);
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large (20 MB at most)' : err.message });
+  }
+  // Database errors quote table names and SQL: those go to the server log, not to the browser.
+  if (err.sqlState || err.sqlMessage || err.fatal) {
+    return res.status(500).json({ message: 'The database could not complete that. Please try again.' });
+  }
   res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
 });
 

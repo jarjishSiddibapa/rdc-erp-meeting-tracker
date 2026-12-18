@@ -1,4 +1,5 @@
 const express = require('express');
+const { localDate } = require('../utils/localDate');
 const multer = require('multer');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
@@ -430,8 +431,7 @@ async function ensureFieldValue(conn, srId, field, currentValue, newValue, userI
   // Deloitte per this week's PDF — same "hand-off happened today" convention as the manual
   // edit route and the bulk Excel import.
   if (field === 'pending_with') {
-    const today = new Date().toISOString().split('T')[0];
-    await conn.execute('UPDATE srs SET pending_with = ?, pending_since_date = ?, updated_by = ? WHERE id = ?', [newValue, today, userId, srId]);
+    await conn.execute('UPDATE srs SET pending_with = ?, pending_since_date = ?, updated_by = ? WHERE id = ?', [newValue, localDate(), userId, srId]);
   } else {
     await conn.execute(`UPDATE srs SET ${field} = ?, updated_by = ? WHERE id = ?`, [newValue, userId, srId]);
   }
@@ -555,18 +555,17 @@ router.post('/parse', upload.single('pdf'), async (req, res, next) => {
 });
 
 // A Request ID with no matching SR gets created from whatever the PDF actually gives us:
-// Subject as the Description, Assigned To fixed to "Deloitte" and Internal/External fixed to
+// Subject as the Description, Assigned To fixed to DELOITTE_NAME and Internal/External fixed to
 // "External" (every SR that comes in through this route is, by definition, one of theirs),
 // status reflecting which table it was found in. Everything else the PDF doesn't provide
 // (Type, created-by, a real creation date) is left blank rather than guessed — same
 // "don't invent data" rule csv-import.js's row-creation path already follows.
 async function createSrFromRow(conn, requestId, subject, status, ecd, pendingWith, userId) {
-  const today = new Date();
-  const creationDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const creationDate = localDate();
   const [result] = await conn.execute(
     `INSERT INTO srs (sr_number, category, status, scope, assigned_to, pending_with, description, creation_date, expected_closure_date, created_by, updated_by)
-     VALUES (?, 'SR', ?, 'External', 'Deloitte', ?, ?, ?, ?, ?, ?)`,
-    [requestId, status, pendingWith, subject || null, creationDate, ecd, userId, userId]
+     VALUES (?, 'SR', ?, 'External', ?, ?, ?, ?, ?, ?, ?)`,
+    [requestId, status, DELOITTE_NAME, pendingWith, subject || null, creationDate, ecd, userId, userId]
   );
   return result.insertId;
 }
@@ -636,14 +635,14 @@ router.post('/apply', async (req, res, next) => {
       if (!current) {
         // Work in Progress means Deloitte is actively on it — that's a status, not a guess.
         // Pending With is set to Deloitte at creation too, for the same reason.
-        srId = await createSrFromRow(conn, requestId, row.subject, 'In Progress', row.eta, 'Deloitte', req.user.id);
+        srId = await createSrFromRow(conn, requestId, row.subject, 'In Progress', row.eta, DELOITTE_NAME, req.user.id);
         current = {
           id: srId,
           sr_number: requestId,
           status: 'In Progress',
           expected_closure_date: row.eta || null,
-          assigned_to: 'Deloitte',
-          pending_with: 'Deloitte',
+          assigned_to: DELOITTE_NAME,
+          pending_with: DELOITTE_NAME,
         };
         activeByNumber.set(requestId, current);
         srsCreated++;
@@ -688,7 +687,7 @@ router.post('/apply', async (req, res, next) => {
           sr_number: requestId,
           status: 'Pending with User',
           expected_closure_date: null,
-          assigned_to: 'Deloitte',
+          assigned_to: DELOITTE_NAME,
           pending_with: null,
         });
         srsCreated++;

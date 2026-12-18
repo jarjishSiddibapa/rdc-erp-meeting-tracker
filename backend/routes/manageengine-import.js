@@ -1,4 +1,5 @@
 const express = require('express');
+const { localDate } = require('../utils/localDate');
 const multer = require('multer');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
@@ -77,7 +78,7 @@ function loadRows(buffer) {
   header.forEach((h, i) => idx[h.trim()] = i);
   const required = ['Request ID', 'Technician.Name', 'Status.Name'];
   const missing = required.filter(h => idx[h] === undefined);
-  if (missing.length) throw new Error(`CSV is missing expected column(s): ${missing.join(', ')}`);
+  if (missing.length) throw Object.assign(new Error(`CSV is missing expected column(s): ${missing.join(', ')}`), { status: 400 });
   return rows.slice(1).map(r => ({
     request_id: (r[idx['Request ID']] || '').trim(),
     technician: (r[idx['Technician.Name']] || '').trim(),
@@ -169,12 +170,16 @@ router.post('/apply', async (req, res, next) => {
     let closed = 0;
     await conn.beginTransaction();
 
-    const cd = new Date().toISOString().split('T')[0];
+    const cd = localDate();
     for (const row of toClose) {
+      // The preview can be stale by the time Apply is clicked: read the record again, and leave it alone if
+      // someone has closed or deleted it in the meantime.
+      const [[current]] = await conn.execute('SELECT status FROM srs WHERE id = ? AND is_deleted = 0 FOR UPDATE', [row.sr_id ?? null]);
+      if (!current || current.status === 'Closed') continue;
       await conn.execute(`UPDATE srs SET status = 'Closed', closed_date = ?, updated_by = ? WHERE id = ?`, [cd, req.user.id, row.sr_id]);
       await conn.execute(
         'INSERT INTO sr_history (sr_id, field_changed, old_value, new_value, changed_by) VALUES (?, ?, ?, ?, ?)',
-        [row.sr_id, 'status', row.current_status, 'Closed', req.user.id]
+        [row.sr_id, 'status', current.status, 'Closed', req.user.id]
       );
       closed++;
     }

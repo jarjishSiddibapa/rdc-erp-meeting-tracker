@@ -12,12 +12,13 @@ import { useAuth } from '../context/AuthContext';
 import dayjs from 'dayjs';
 import { Reveal } from '../components/ui/Reveal';
 import BrandButton from '../components/ui/BrandButton';
+import DropZone from '../components/motion/DropZone';
 import { paginationConfig, compactPaginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
 import { matchesSearch, textSorter, dateSorter } from '../utils/tableTools';
 
 const { Option } = Select;
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 const { Dragger } = Upload;
 const BRAND = '#00B51A';
 
@@ -129,11 +130,13 @@ function BulkAddUsersModal({ open, onClose, onDone }) {
           </div>
           <div>
             <Text strong>2. Fill it in, then upload the same file</Text>
-            <Dragger accept=".xlsx,.xls" beforeUpload={handleUpload} showUploadList={false} style={{ marginTop: 8 }}>
-              <p className="ant-upload-drag-icon"><FileExcelOutlined style={{ fontSize: 36, color: BRAND }} /></p>
-              <p className="ant-upload-text">{uploading ? 'Creating users...' : 'Click or drag your filled-in Excel file here'}</p>
-              <p className="ant-upload-hint">Must have a "{BULK_SHEET_NAME}" sheet with Full Name, Email, and Role columns.</p>
-            </Dragger>
+            <DropZone busy={uploading} style={{ marginTop: 8 }}>
+              <Dragger accept=".xlsx,.xls" beforeUpload={handleUpload} showUploadList={false}>
+                <p className="ant-upload-drag-icon"><FileExcelOutlined style={{ fontSize: 36, color: BRAND }} /></p>
+                <p className="ant-upload-text">{uploading ? 'Creating users...' : 'Click or drag your filled-in Excel file here'}</p>
+                <p className="ant-upload-hint">Must have a "{BULK_SHEET_NAME}" sheet with Full Name, Email, and Role columns.</p>
+              </Dragger>
+            </DropZone>
           </div>
         </Space>
       ) : (
@@ -269,8 +272,7 @@ export default function UserManagement() {
   return (
     <div style={{ width: '100%' }}>
       <Reveal>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <Title level={5} style={{ margin: 0 }}>User Management</Title>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end', alignItems: 'center', marginBottom: 16 }}>
           <Space wrap>
             <Button icon={<UsergroupAddOutlined />} onClick={() => setBulkOpen(true)}>Bulk Add Users</Button>
             <BrandButton icon={<PlusOutlined />} onClick={openAdd}>Add User</BrandButton>

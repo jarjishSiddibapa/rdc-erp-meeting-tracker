@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import dayjs from 'dayjs';
 import { Typography, Table, Tag, Button, Drawer, Grid, message, Space, Tooltip } from 'antd';
 import { ReloadOutlined, DownloadOutlined } from '@ant-design/icons';
 import { resolutionAPI } from '../services/api';

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import dayjs from 'dayjs';
-import { Typography, Tabs, Table, Tag, Empty, message, Button, Segmented, DatePicker, Select, Drawer, Spin } from 'antd';
+import { Tabs, Table, Tag, Empty, message, Button, Segmented, DatePicker, Select, Drawer, Spin } from 'antd';
 import { DownloadOutlined, FileExcelOutlined, ReloadOutlined } from '@ant-design/icons';
 import { reportsAPI } from '../services/api';
 import { Reveal } from '../components/ui/Reveal';
@@ -10,7 +10,7 @@ import { matchesSearch, textSorter, dateSorter } from '../utils/tableTools';
 import EcdChangesChart, { downloadChartPng, bucketByChanges } from '../components/EcdChangesChart';
 import { Panel, PRESETS } from '../components/ResolutionWidgets';
 
-const { Title } = Typography;
+
 const { RangePicker } = DatePicker;
 
 const VENDOR = 'Deloitte';
@@ -235,7 +235,6 @@ export default function Reports() {
   return (
     <Reveal>
       <div style={{ width: '100%' }}>
-        <Title level={5}>Reports</Title>
         <Tabs defaultActiveKey="assigned-deloitte" items={items} />
       </div>
     </Reveal>

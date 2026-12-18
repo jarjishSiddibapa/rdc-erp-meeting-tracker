@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDC ERP motion walkthrough</title>
+<style>
+:root{--brand:#00b51a;--brand-deep:#048a17}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,Segoe UI,Arial,sans-serif;background:#eef4ef;color:#17221a}
+header{padding:26px 20px 8px;max-width:1000px;margin:auto}
+h1{margin:0;font-size:24px}header p{margin:6px 0 0;color:#546357}
+main{max-width:1000px;margin:auto;padding:12px 20px 40px;display:grid;grid-template-columns:230px 1fr;gap:18px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{all:unset;cursor:pointer;padding:8px 12px;border-radius:8px}
+nav button:hover{background:#e0ede2}nav button:focus-visible{outline:2px solid var(--brand)}
+nav button.on{background:var(--brand);color:#fff;font-weight:600}
+section{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 24px rgba(20,72,35,.1);min-height:460px;min-width:0}
+h2{margin:0 0 4px;font-size:19px}.where{color:#5d6b60;margin:0 0 2px}.try{margin:0 0 18px;font-weight:600;color:#067a18}
+.stage{display:flex;flex-direction:column;align-items:center;gap:16px}
+.btn{font:600 14px system-ui,Segoe UI,sans-serif;border:1px solid #d7e2d9;background:#fff;border-radius:8px;padding:9px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 0 rgba(20,60,32,.12)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 3px 0 var(--brand-deep),0 6px 14px rgba(4,138,23,.18)}
+.btn.primary:active{box-shadow:0 1px 0 var(--brand-deep)}
+.btn.danger{color:#cf1322;border-color:#ffa39e}
+.toast{border:1px solid #e3ebe5;border-radius:10px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12);width:320px}
+.drop{width:100%;border:1px dashed #b7c9bb;border-radius:12px;padding:40px 16px;text-align:center;background:#fafdfa}
+table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e8efe9;padding:8px 6px;vertical-align:top}
+.sr-ticket{width:100%}.picker{width:300px;border:1px solid #e3ebe5;border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.picker .person-option{padding:6px}
+@media(max-width:700px){main{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap}}
+/* Motion layer for the RDC ERP. CSS and SVG only, so the data-heavy screens stay light.
+   The global reduced-motion rule in index.css switches all of it off for people who ask. */
+
+/* ── Pressable buttons: a solid bottom edge that compresses when pushed ── */
+.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) {
+  box-shadow: 0 3px 0 var(--brand-deep), 0 6px 14px rgba(4, 138, 23, 0.18) !important;
+}
+.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--brand-deep), 0 2px 5px rgba(4, 138, 23, 0.18) !important;
+}
+.ant-btn.ant-btn-default:not(:disabled):not(.ant-btn-dangerous) {
+  box-shadow: 0 2px 0 rgba(20, 60, 32, 0.12);
+}
+.ant-btn.ant-btn-default:not(:disabled):not(.ant-btn-dangerous):active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(20, 60, 32, 0.12);
+}
+
+/* ── Loader: the RDC badge draws its outline, then fills ── */
+.trace-loader { display: inline-block; overflow: visible; }
+.trace-loader .trace-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: trace-draw 2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.trace-loader .trace-fill { fill: var(--brand); animation: trace-fill 2s ease-in-out infinite; }
+.trace-loader text { fill: #fff; font: 800 21px Arial, Helvetica, sans-serif; animation: trace-fill 2s ease-in-out infinite; }
+@keyframes trace-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  85% { stroke-dashoffset: 0; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes trace-fill {
+  0%, 40% { opacity: 0; }
+  65%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── Hold to confirm ── */
+.hold-btn { position: relative; overflow: hidden; user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+.hold-btn .hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(207, 19, 34, 0.2);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+  pointer-events: none;
+}
+.hold-btn.is-safe .hold-fill { background: rgba(0, 181, 26, 0.22); }
+.hold-btn.is-holding .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms) linear; }
+.hold-btn.is-nudged { animation: hold-nudge 320ms ease-in-out; }
+.hold-btn > span:not(.hold-fill) { position: relative; }
+@keyframes hold-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.undo-bar { height: 3px; margin-top: 10px; border-radius: 3px; background: #e4ebe6; overflow: hidden; }
+.undo-bar i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform-origin: left center;
+  animation: undo-drain var(--undo-ms) linear forwards;
+}
+@keyframes undo-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ── Buttons whose label and width follow what they are doing ── */
+.morph-btn { overflow: hidden; }
+.morph-track {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  transition: width 260ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.morph-label { display: inline-flex; align-items: center; gap: 8px; }
+.morph-label.is-entering { animation: morph-in 240ms ease-out both; }
+.morph-dots { display: inline-flex; gap: 3px; }
+.morph-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: morph-dot 900ms ease-in-out infinite; }
+.morph-dots i:nth-child(2) { animation-delay: 150ms; }
+.morph-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes morph-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes morph-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* ── File drop zones that lean toward the file you are dragging ── */
+.drop-zone { position: relative; border-radius: 12px; transition: transform 160ms ease-out, box-shadow 160ms ease-out; }
+.drop-zone.is-armed { transform: translate(var(--pull-x, 0), var(--pull-y, 0)); box-shadow: 0 0 0 3px rgba(0, 181, 26, 0.25), 0 14px 34px rgba(0, 120, 20, 0.18); }
+.drop-zone.is-armed .ant-upload-drag { border-color: var(--brand) !important; background: #f1fbf2 !important; }
+.drop-zone.is-armed .ant-upload-drag-icon { animation: drop-bob 700ms ease-in-out infinite; }
+.drop-zone .drop-scan { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none; }
+.drop-zone .drop-scan::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 46px;
+  background: linear-gradient(to bottom, transparent, rgba(0, 181, 26, 0.22), transparent);
+  border-bottom: 2px solid var(--brand);
+  animation: drop-scan 1.3s linear infinite;
+}
+@keyframes drop-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes drop-scan { from { top: -46px; } to { top: 100%; } }
+
+/* ── Text that decodes when it changes ── */
+.decode-text { font-variant-numeric: tabular-nums; white-space: pre; }
+
+/* ── Ink stamp ── */
+.ink-stamp {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 3px double currentColor;
+  border-radius: 8px;
+  font: 800 15px/1.3 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  transform: rotate(-9deg);
+  pointer-events: none;
+  animation: stamp-thump 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 180ms both;
+}
+@keyframes stamp-thump {
+  from { opacity: 0; transform: rotate(-9deg) scale(2.1); }
+  to { opacity: 0.85; transform: rotate(-9deg) scale(1); }
+}
+
+/* The small stamp in the corner of the SR popup */
+.popup-stamp { position: absolute; top: 4px; right: 14px; z-index: 2; pointer-events: none; }
+
+/* ── Closing ticket: stub, perforation, body, foil edge ── */
+.sr-ticket {
+  --notch: 9px;
+  position: relative;
+  display: flex;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(20, 72, 35, 0.14);
+}
+.sr-ticket-stub {
+  position: relative;
+  flex: 0 0 158px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 14px 16px 14px 22px;
+  border-radius: 12px 0 0 12px;
+  color: #eafff0;
+  background: linear-gradient(150deg, #0d3b1b, #066a18);
+  -webkit-mask: radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+                radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+          mask: radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+                radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.sr-ticket-stub small { opacity: 0.75; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+.sr-ticket-stub strong { font-size: 20px; line-height: 1.2; word-break: break-all; }
+.sr-ticket-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid #e3ebe5;
+  border-left: 2px dashed #c4d3c8;
+  border-radius: 0 12px 12px 0;
+}
+.sr-ticket-title {
+  margin: 0 0 8px;
+  font-weight: 650;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sr-ticket-facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; }
+.sr-ticket-facts div { min-width: 0; }
+.sr-ticket-facts dt { color: #7b8b80; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+.sr-ticket-facts dd { margin: 0; font-size: 13px; font-weight: 600; }
+.sr-ticket .ink-stamp { position: absolute; top: 12px; right: 14px; }
+.foil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  border-radius: 12px 0 0 12px;
+  background: linear-gradient(160deg, #b6ffd0, #8fd8ff 22%, #d8b8ff 40%, #ffe6a3 58%, #9dffc4 76%, #8fd8ff);
+  background-size: 100% 320%;
+  background-position: 0 var(--foil, 20%);
+  transition: background-position 200ms ease-out;
+}
+@media (max-width: 576px) {
+  .sr-ticket { flex-direction: column; }
+  .sr-ticket-stub { flex: none; border-radius: 12px 12px 0 0; -webkit-mask: none; mask: none; }
+  .sr-ticket-body { border-left: 1px solid #e3ebe5; border-top: 2px dashed #c4d3c8; border-radius: 0 0 12px 12px; }
+  .foil { border-radius: 12px 0 0 0; }
+}
+
+.closed-card .sr-ticket-body { min-height: 150px; padding-top: 18px; }
+.closed-card .sr-ticket-title { padding-right: 0; margin-top: 44px; }
+.closed-card .ink-stamp { font-size: 28px; padding: 4px 18px; top: 12px; animation-delay: 420ms; }
+
+/* ── Scroll areas that fade where there is more to see ── */
+.fade-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.fade-scroll.more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30px); mask-image: linear-gradient(to bottom, transparent, #000 30px); }
+.fade-scroll.more-below { -webkit-mask-image: linear-gradient(to top, transparent, #000 30px); mask-image: linear-gradient(to top, transparent, #000 30px); }
+.fade-scroll.more-above.more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+
+/* ── Hand-drawn underline ── */
+.drawn-rule { display: block; width: 100%; height: 7px; overflow: visible; }
+.drawn-rule path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+  animation: rule-draw 700ms ease-out 80ms both;
+}
+@keyframes rule-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* ── Backup tape ── */
+.tape { display: block; width: 100%; max-width: 280px; margin: 12px auto 0; }
+.tape .reel { transform-box: fill-box; transform-origin: center; }
+.tape.is-running .reel { animation: reel-spin 1.1s linear infinite; }
+.tape.is-running .ribbon { stroke-dasharray: 6 5; animation: ribbon-run 500ms linear infinite; }
+@keyframes reel-spin { to { transform: rotate(360deg); } }
+@keyframes ribbon-run { to { stroke-dashoffset: -22; } }
+
+/* Hold and undo bars show time left, so they keep moving even with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-btn.is-holding .hold-fill { transition-duration: var(--hold-ms) !important; }
+  .undo-bar i { animation-duration: var(--undo-ms) !important; }
+}
+
+/* ── Person picker rows ── */
+.person-option { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.person-option b {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, #00b51a, #066a18);
+  font-size: 11px;
+}
+.person-option .who { flex: 1; min-width: 0; }
+.person-option .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.person-option .who small { display: block; color: #7b8b80; font-size: 11px; line-height: 1.25; }
+.person-option .who small em { color: #cf1322; font-style: normal; font-weight: 600; }
+.person-option .load { flex: 0 0 56px; height: 5px; border-radius: 4px; background: #e8efe9; overflow: hidden; }
+.person-option .load i { display: block; height: 100%; background: var(--brand); }
+
+</style></head><body>
+<header><h1>What changed in the ERP's look and feel</h1><p>Every demo below runs the same styles as the app. All names and records are made up.</p></header>
+<main><nav id="nav"></nav><section><h2 id="t"></h2><p class="where" id="w"></p><p class="try" id="y"></p><div class="stage" id="s"></div></section></main>
+<script>
+const $=id=>document.getElementById(id), stage=$('s');
+let timers=[]; const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const GL='0123456789ABCDEFGHJKLMNPRSTUVWXYZ';
+function decode(el,v){const t0=performance.now();const i=setInterval(()=>{const d=Math.floor((performance.now()-t0)/550*v.length);if(d>=v.length){clearInterval(i);el.textContent=v;return}el.textContent=[...v].map((c,k)=>k<d||!/[a-z0-9]/i.test(c)?c:GL[Math.random()*GL.length|0]).join('')},45);timers.push(i)}
+function hold(btn,label,done){let t;const span=btn.querySelector('.txt');
+ const start=()=>{if(t)return;btn.classList.add('is-holding');span.textContent='Keep holding…';btn.dataset.at=Date.now();t=setTimeout(()=>{t=0;btn.classList.remove('is-holding');span.textContent=label;done()},1100)};
+ const stop=()=>{if(!t)return;clearTimeout(t);t=0;btn.classList.remove('is-holding');span.textContent=label;if(Date.now()-btn.dataset.at<280){btn.classList.add('is-nudged');later(()=>btn.classList.remove('is-nudged'),340)}};
+ btn.onpointerdown=start;btn.onpointerup=btn.onpointerleave=btn.onblur=stop;
+ btn.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)start()}};btn.onkeyup=stop}
+const card=`<div class="sr-ticket closed-card" id="tk"><div class="sr-ticket-stub"><span class="foil"></span><small>Service request</small><strong id="no"></strong><small>RDC ERP</small></div><div class="sr-ticket-body"><span class="ink-stamp" style="color:#067a18">Closed</span><p class="sr-ticket-title">Sample: weighbridge ticket totals do not match the dispatch note</p><dl class="sr-ticket-facts"><div><dt>Raised</dt><dd>22-Nov-2026</dd></div><div><dt>Closed on</dt><dd>12-Dec-2026</dd></div><div><dt>Took</dt><dd>20 days</dd></div><div><dt>Closed by</dt><dd>Sample Admin</dd></div></dl></div></div>`;
+const items=[
+['Closing an SR or project','Close SR (hold), Edit Details with status Closed, and quick close in Update Tasks.','Press and hold "Close SR".',()=>{
+ stage.innerHTML=`<button class="btn danger hold-btn" id="c" style="--hold-ms:1100ms"><span class="hold-fill"></span><span class="txt">Close SR</span></button><div id="o" style="width:100%;max-width:560px"></div>`;
+ hold($('c'),'Close SR',()=>{$('o').innerHTML=`<p style="margin:0 0 6px"><b>900101 is closed</b></p>${card}<p style="text-align:right;margin:0"><button class="btn primary" id="done">Done</button></p>`;decode($('no'),'900101');$('done').onclick=()=>$('o').innerHTML='';
+  $('tk').onpointermove=e=>{const r=$('tk').getBoundingClientRect();$('tk').style.setProperty('--foil',(e.clientX-r.left)/r.width*100+'%')};
+  later(()=>$('o').innerHTML='',6000)})}],
+['SR popup stamp','The popup shows the details once, with a small stamp: Closed, Overdue or On hold.','Change the stamp.',()=>{
+ stage.innerHTML=`<div style="position:relative;width:100%;border:1px solid #e3ebe5;border-radius:10px;padding:10px 14px"><div class="popup-stamp" id="st"></div><table style="max-width:70%">${[['SR Number','900101'],['Status','Open'],['Pending With','Asha Rao'],['Expected Closure','09-Dec-2026']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div><div><button class="btn" data-s="Overdue|#cf1322">Overdue</button> <button class="btn" data-s="Closed|#067a18">Closed</button> <button class="btn" data-s="On hold|#6b35b5">On hold</button></div>`;
+ const stamp=v=>{const[l,c]=v.split('|');$('st').innerHTML=`<span class="ink-stamp" style="color:${c}">${l}</span>`};stamp('Overdue|#cf1322');
+ stage.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>stamp(b.dataset.s));}],
+['Hold to confirm, then undo','Close SR, Delete SR and deleting a backup file. These replace the old yes/no popups.','Click once (it shakes), then press and hold.',()=>{
+ stage.innerHTML=`<button class="btn danger hold-btn" id="h" style="--hold-ms:1100ms"><span class="hold-fill"></span><span class="txt">Delete</span></button><div id="o"></div>`;
+ hold($('h'),'Delete',()=>{$('o').innerHTML=`<div class="toast"><b>Deleting 900101</b><div style="display:flex;justify-content:space-between;align-items:center">It is removed when the bar runs out. <button class="btn primary" id="u">Undo</button></div><div class="undo-bar" style="--undo-ms:6s"><i></i></div></div>`;const t=setTimeout(()=>$('o').textContent='Deleted.',6000);timers.push(t);$('u').onclick=()=>{clearTimeout(t);$('o').textContent='Kept. Nothing was sent to the server.'}})}],
+['Buttons that report progress','Export Excel, Sync, Deep Sync, Sync now, Download Excel, Run Backup Now, Save Schedule. "Done" appears only after real success.','Press the button.',()=>{
+ stage.innerHTML=`<button class="btn primary morph-btn" id="m"><span class="morph-track" id="tr"><span class="morph-label" id="l">Run Backup Now</span></span></button>`;
+ const set=h=>{$('l').outerHTML=`<span class="morph-label is-entering" id="l">${h}</span>`;$('tr').style.width=$('l').offsetWidth+'px'};$('tr').style.width=$('l').offsetWidth+'px';
+ $('m').onclick=()=>{if($('m').dataset.b)return;$('m').dataset.b=1;set('<span class="morph-dots"><i></i><i></i><i></i></span>Backing up');later(()=>set('✓ Backed up'),1800);later(()=>{set('Run Backup Now');delete $('m').dataset.b},3600)}}],
+['Upload boxes','Excel update, Deloitte PDF, ManageEngine CSV and bulk users.','Drag any file from your computer over this page.',()=>{
+ stage.innerHTML=`<div class="drop-zone" id="z" style="width:100%"><div class="drop" id="d">Drop the weekly Deloitte PDF here<br><small>(demo only, nothing is read or uploaded)</small></div></div>`}],
+['Backup tape','Backup Settings. The label shows the last successful backup.','Start or stop the reels.',()=>{
+ const reel=x=>`<g class="reel"><circle cx="${x}" cy="78" r="23" fill="#f4fff6"/><circle cx="${x}" cy="78" r="8" fill="#0b2411"/>${[0,60,120,180,240,300].map(a=>`<rect x="${x-3}" y="58" width="6" height="11" rx="2" fill="#0b2411" transform="rotate(${a} ${x} 78)"/>`).join('')}</g>`;
+ stage.innerHTML=`<svg class="tape" id="tp" viewBox="0 0 260 122"><rect x="2" y="2" width="256" height="118" rx="14" fill="#12361b"/><rect x="16" y="11" width="228" height="34" rx="6" fill="#fffef9"/><text x="28" y="26" font-size="11" font-weight="700">RDC ERP BACKUP</text><text x="28" y="39" font-size="9.5" fill="#5d6b60">12-Dec-2026 02:00 AM · 2.4 MB</text><rect x="44" y="52" width="172" height="52" rx="26" fill="#06160a"/><path class="ribbon" d="M70 101H190" stroke="#8b5a2b" stroke-width="3"/>${reel(72)}${reel(188)}</svg><button class="btn" id="r">Start / stop</button>`;
+ $('r').onclick=()=>$('tp').classList.toggle('is-running')}],
+['Pending With picker','Add form and edit popup. Same figures as the Dashboard workload table.','A glance shows who is already loaded.',()=>{
+ stage.innerHTML=`<div class="picker">${[['AR','Asha Rao','2 pending SRs · <em>1 overdue</em>',100],['DM','Dev Malhotra','No pending SRs',0],['NF','Neil Fernandes','1 pending SR',50]].map(p=>`<div class="person-option"><b>${p[0]}</b><div class="who"><span>${p[1]}</span><small>${p[2]}</small></div><div class="load"><i style="width:${p[3]}%"></i></div></div>`).join('')}</div>`}],
+['Loader','Page loading and background requests, in place of the spinning dots.','The RDC badge draws itself.',()=>{
+ stage.innerHTML=`<svg class="trace-loader" width="96" height="96" viewBox="0 0 64 64"><rect class="trace-fill" x="2" y="2" width="60" height="60" rx="14"/><rect class="trace-line" x="2" y="2" width="60" height="60" rx="14" pathLength="1"/><text x="32" y="40" text-anchor="middle">RDC</text></svg>`}],
+['Small touches','Page titles get a hand-drawn underline, long comment and history lists fade at the edges, buttons press down, SR numbers decode.','Scroll the list and press a button.',()=>{
+ stage.innerHTML=`<div style="display:inline-block"><b>Service Requests</b><svg class="drawn-rule" viewBox="0 0 100 8" preserveAspectRatio="none"><path pathLength="1" d="M2 5.5C18 2.5 34 7 52 4.5S82 2.5 98 3.8"/></svg></div><div class="fade-scroll more-below" id="f" style="max-height:150px;width:100%">${Array.from({length:12},(_,i)=>`<p>Sample comment ${i+1}: checked with the plant team.</p>`).join('')}</div><button class="btn primary">Add SR</button>`;
+ $('f').onscroll=e=>{const el=e.target;el.classList.toggle('more-above',el.scrollTop>2);el.classList.toggle('more-below',el.scrollTop+el.clientHeight<el.scrollHeight-2)}}],
+['The 17 items on the site','What was used, adapted or left out.','',()=>{
+ stage.innerHTML=`<table>${[['Tactile button','Used'],['Text scramble','Used: SR numbers'],['Receipt printer','Left out: tried, then removed (little use for paper)'],['Hold to confirm + undo','Used: close and delete'],['Magnetic drop zone','Used: upload boxes'],['Morphing button','Used: export, sync, backup'],['Perforated ticket','Used: the card shown on closing'],['Postage stamp','Adapted: Closed, Overdue, On hold stamps'],['Iridescent foil','Used: edge of the closing card'],['Scroll fade list','Used: comments, history'],['Model selector','Adapted: person picker'],['Self-drawing signature','Adapted: title underline (no fake signatures)'],['Logo trace loader','Used: RDC badge'],['Cassette player','Adapted: backup tape (the app has no audio)'],['Playing cards','Left out: no real job in a work tool'],['Detent knob','Left out: no setting needs a dial'],['Contactless payment','Left out: the app takes no payments']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table>`}]
+];
+function show(n){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];const[t,w,y,draw]=items[n];$('t').textContent=t;$('w').textContent=w;$('y').textContent=y;draw();[...$('nav').children].forEach((b,i)=>b.classList.toggle('on',i===n))}
+items.forEach((it,i)=>{const b=document.createElement('button');b.textContent=it[0];b.onclick=()=>show(i);$('nav').appendChild(b)});
+let depth=0;const z=()=>$('z');
+const off=()=>{depth=0;if(z()){z().classList.remove('is-armed');z().style.cssText='width:100%'}};
+addEventListener('dragenter',e=>{depth++;z()&&z().classList.add('is-armed')});
+addEventListener('dragleave',e=>{if(--depth<=0)off()});
+addEventListener('dragover',e=>{e.preventDefault();const el=z();if(!el)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y)||1,s=Math.min(1,d/160)*14;el.style.setProperty('--pull-x',x/d*s+'px');el.style.setProperty('--pull-y',y/d*s+'px')});
+addEventListener('drop',e=>{e.preventDefault();off();if(z()){const s=document.createElement('div');s.className='drop-scan';z().appendChild(s);later(()=>s.remove(),2600)}});
+show(0);
+</script></body></html>

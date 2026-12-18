@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Spin } from 'antd';
+import { TraceLoader } from '../motion/basics';
 import { getApiLoadingSnapshot, subscribeToApiLoading } from '../../services/api';
 
 export const LOADING_MESSAGE = 'One sec… pretending this is very complicated 😎';
@@ -12,7 +12,7 @@ export function LoadingNotice({ fullPage = false }) {
       aria-live="polite"
       style={{ minHeight: fullPage ? '100dvh' : 160 }}
     >
-      <Spin size="large" />
+      <TraceLoader size={56} />
       <span>{LOADING_MESSAGE}</span>
     </div>
   );
@@ -42,7 +42,7 @@ export default function GlobalLoadingIndicator() {
 
   return (
     <div className="global-loading-indicator" role="status" aria-live="polite">
-      <Spin size="small" />
+      <TraceLoader size={24} />
       <span>{LOADING_MESSAGE}</span>
     </div>
   );
