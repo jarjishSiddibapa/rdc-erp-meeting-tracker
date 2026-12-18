@@ -136,3 +136,15 @@ test('blocks conflicting duplicate rows when the highest ETA is tied', () => {
 // Importing the code under test creates the DB pool, whose idle timer would keep this process
 // alive after the last test. No test here queries the database.
 test.after(() => require('../db/pool').pool.end());
+
+test('the word "ETA\u2019s" in a comment is not an unreadable ETA (SR 234361, 11-17 Dec 2026)', () => {
+  const row = parseWipRow(
+    '234361 PDC file directly auto uploading from ERP to bank\nportal\nFinance These ETA\u2019s considering Existing system.. HDFC\nhost to host auto receipt Bank. ETA | 27-Jan-2027'
+  );
+  assert.equal(row.eta, '2027-01-27');
+  assert.equal(row.etaMentionedUnparsed, false);
+  assert.match(row.comment, /^These ETA\u2019s considering Existing system/);
+  // a genuinely unreadable ETA is still caught
+  assert.equal(parseWipRow('111111 Subject P2P Waiting. ETA | 31-Apr-2027').etaMentionedUnparsed, true);
+  assert.equal(parseWipRow('111112 Subject P2P Waiting. ETA | TBD').etaMentionedUnparsed, true);
+});

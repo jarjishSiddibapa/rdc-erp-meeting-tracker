@@ -73,7 +73,7 @@ the [architecture guide](ARCHITECTURE.md).
 - Memory-backed PDF upload with a review-only parse stage.
 - Per-page classification summary for Work in Progress, Pending with User, and skipped pages.
 - Row-level matching and explicit review reasons for missing Track delimiters, malformed or
-  multiple ETA values, and ETA dates earlier than the report period read from the cover.
+  multiple ETA values. An ETA earlier than the report week is applied as the PDF states it.
 - Suspicious rows fail closed: they remain visible in preview but are excluded from bulk apply.
 - Deterministic UTC-safe parsing supports named-month, DMY numeric, and ISO dates and keeps
   `03-Aug-26` as `03-Aug-2026`—the importer never silently changes the source month.

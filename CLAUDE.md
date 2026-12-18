@@ -126,12 +126,12 @@ graphify-out/                — knowledge graph of this codebase (see AGENTS.md
   The `/parse` endpoint is read-only (matches against live SRs, writes nothing); `/apply` does
   the actual writes inside one transaction. `/parse` also returns a `pageSummary` (per-PDF-page
   classification: which pages were recognized as WIP/Pending/skipped, with row counts) and a
-  per-row `needsReview` flag with exact reasons (missing Track token, malformed/multiple ETA,
-  or a source ETA before the extracted report period) so the admin can visually verify parser
+  per-row `needsReview` flag with exact reasons (missing Track token, malformed/multiple ETA;
+  an ETA earlier than the report week is NOT a review reason - it is applied exactly as the PDF states it) so the admin can visually verify parser
   coverage rather than trusting it blindly; these rows are excluded from bulk apply. ETA
   accepts named-month, DMY numeric, and ISO forms with UTC-safe validation. The complete trailing Expected Closure cell is separated
   before Comments are derived, preventing prefixes such as `Dev ETA` from entering comment
-  history. Surfaced in `UpdateTasks.jsx`'s "Upload Deloitte PDF" tab.
+  history. The words "ETA's"/"ETA’s" inside a comment are prose, not an unreadable ETA (they once wrongly held back SR 234361). Surfaced in `UpdateTasks.jsx`'s "Upload Deloitte PDF" tab.
 - **SR-number uniqueness / Deloitte duplicate defense**: MySQL's generated
   `active_sr_identity` key enforces one active row per `(category, trimmed sr_number)`; the
   startup migration consolidates legacy active duplicates before adding the unique index.

@@ -26,8 +26,11 @@ const NUMERIC_DATE_TOKEN_SRC = '(\\d{1,2})\\s*[-/.]\\s*(\\d{1,2})\\s*[-/.]\\s*(\
 const ISO_DATE_TOKEN_SRC = '(\\d{4})\\s*[-/.]\\s*(\\d{1,2})\\s*[-/.]\\s*(\\d{1,2})';
 const ETA_QUALIFIER_SRC = '(?:(?:Dev(?:elopment)?|Analysis|Accounting|Efforts?|UAT|Testing|Revised|Final)\\s+)?';
 const ETA_LABEL_SRC = `${ETA_QUALIFIER_SRC}\\bETA\\b\\s*[:|\\-–—]?\\s*`;
-const ETA_WORD_RE = /\bETA\b/i;
-const ETA_WORD_GLOBAL_RE = /\bETA\b/gi;
+// "ETA's" / "ETA’s" inside a comment is ordinary prose, not an Expected Closure cell, so it must
+// not count as an ETA the parser failed to read (that wrongly held back SR 234361 in the
+// 11-17 Dec 2026 report).
+const ETA_WORD_RE = /\bETA\b(?!['’]s\b)/i;
+const ETA_WORD_GLOBAL_RE = /\bETA\b(?!['’]s\b)/gi;
 
 // Builds a real Date from captured (day, month-name, year) parts instead of handing a loosely-
 // formatted string to `new Date(...)` (locale/engine-dependent parsing risk). Cross-checks the
@@ -242,9 +245,8 @@ function reviewReasons(row, reportPeriod) {
   if (!row.trackFound) reasons.push('Track column could not be identified');
   if (row.etaMentionedUnparsed) reasons.push('ETA text contains an invalid or unsupported date');
   if (row.etaMultipleDistinct) reasons.push('Expected Closure cell contains multiple different ETA dates');
-  if (row.eta && reportPeriod?.start && row.eta < reportPeriod.start) {
-    reasons.push('ETA is earlier than the weekly report period; verify the source date');
-  }
+  // An ETA earlier than the report week is applied exactly as the PDF states it (decided by the
+  // admin: the PDF is the source of truth), so it is deliberately not a review reason.
   return reasons;
 }
 

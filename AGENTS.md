@@ -123,8 +123,8 @@ frontend/src/
   transaction. `/parse` returns a `pageSummary` (per-page classification) and per-row
   `needsReview` flag plus exact review reasons so the admin can verify parser coverage. The
   report period is extracted from the cover. ETA values support named-month, DMY numeric, and
-  ISO forms; impossible/unrecognized dates, multiple distinct ETAs, and dates before the
-  report period are surfaced for review and excluded from bulk apply. The entire trailing
+  ISO forms; impossible/unrecognized dates and multiple distinct ETAs are surfaced for review and
+  excluded from bulk apply; an ETA earlier than the report week is applied exactly as the PDF states it. The words "ETA's"/"ETA’s" inside a comment are prose, not an unreadable ETA (they once wrongly held back SR 234361). The entire trailing
   Expected Closure cell is removed before deriving Comments so labels such as `Dev ETA`
   cannot leak into comment history.
 - **SR-number uniqueness / Deloitte duplicate defense**: MySQL's generated
