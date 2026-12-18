@@ -4,6 +4,8 @@ import dayjs from 'dayjs';
 import { useAuth } from '../context/AuthContext';
 import { srAPI, contactsAPI } from '../services/api';
 import { usePersonOptionRender } from './motion/people';
+import { PRIORITY_SELECT_OPTIONS } from './PriorityBadge';
+import { srLabel } from '../utils/srLabel';
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -91,6 +93,8 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
       creation_date: fmtDate(values.creation_date),
       expected_closure_date: fmtDate(values.expected_closure_date),
       target_date: fmtDate(values.target_date),
+      // An empty Select gives undefined, which would be dropped from the request and so never clear a priority.
+      priority: isDigitization ? undefined : (values.priority ?? null),
     };
     await onSubmit(data);
   }
@@ -99,7 +103,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
 
   return (
     <Modal
-      title={isEdit ? `Edit SR - ${initialValues?.sr_number}` : `Add New ${isDigitization ? 'Project' : 'SR'}`}
+      title={isEdit ? `Edit ${isDigitization ? 'Project' : 'SR'} - ${srLabel(initialValues)}` : `Add New ${isDigitization ? 'Project' : 'SR'}`}
       open={open}
       onCancel={onClose}
       footer={
@@ -127,12 +131,15 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
           <Input type="hidden" />
         </Form.Item>
         <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <Form.Item name="sr_number" label="SR / Project No." rules={[{ required: true, message: 'SR number is required' }]}>
-              <Input placeholder="e.g. SR-2024-001" disabled={isEdit} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
+          {/* Projects are numbered by the app, so only an SR asks for a number. */}
+          {!isDigitization && (
+            <Col xs={24} sm={12}>
+              <Form.Item name="sr_number" label="SR No." rules={[{ required: true, message: 'SR number is required' }]}>
+                <Input placeholder="e.g. SR-2024-001" disabled={isEdit} />
+              </Form.Item>
+            </Col>
+          )}
+          <Col xs={24} sm={isDigitization ? 24 : 12}>
             <Form.Item name="status" label="Status" rules={[{ required: true }]}>
               <Select>
                 {statusOptions.map(s => <Option key={s} value={s}>{s}</Option>)}
@@ -169,7 +176,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
                   <AutoComplete
                     options={createdByOptions}
                     filterOption={filterOption}
-                    placeholder="Name of person who raised the SR"
+                    placeholder="Who raised it"
                   />
                 </Form.Item>
               </Col>
@@ -188,7 +195,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
                     options={pendingWithOptions}
                     optionRender={renderPerson}
                     filterOption={filterOption}
-                    placeholder="Team or person(s) it's pending with"
+                    placeholder="Team or person"
                     tokenSeparators={[',']}
                   />
                 </Form.Item>
@@ -196,16 +203,21 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
             </Row>
 
             <Row gutter={16}>
-              <Col xs={24} sm={12}>
+              <Col xs={24} sm={8}>
+                <Form.Item name="priority" label="Priority">
+                  <Select allowClear placeholder="Not set" options={PRIORITY_SELECT_OPTIONS} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
                 <Form.Item name="assigned_to" label="Assigned To">
                   <AutoComplete
                     options={assignedToOptions}
                     filterOption={filterOption}
-                    placeholder="Vendor or team the SR is assigned to"
+                    placeholder="Vendor or team"
                   />
                 </Form.Item>
               </Col>
-              <Col xs={24} sm={12}>
+              <Col xs={24} sm={8}>
                 <Form.Item name="expected_closure_date" label="Expected Closure Date">
                   <DatePicker style={{ width: '100%' }} format="DD-MMM-YYYY" />
                 </Form.Item>
@@ -238,7 +250,7 @@ export default function SRForm({ open, onClose, onSubmit, initialValues, categor
                     options={pendingWithOptions}
                     optionRender={renderPerson}
                     filterOption={filterOption}
-                    placeholder="Team or person(s) it's pending with"
+                    placeholder="Team or person"
                     tokenSeparators={[',']}
                   />
                 </Form.Item>

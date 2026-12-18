@@ -218,6 +218,26 @@ Focused backend tests exist, but verification also means exercising the real run
 
 Chronological, most-recent-relevant-first, for context on *why* rather than just *what*:
 
+- **Reminder CC and priority hover (Dec 2026)** - every SR reminder email (pending-with and workload, manual or weekly
+  automatic) is always copied to `ksbhoon@rdc.in` and `suresh.kumar@rdc.in`. The list lives in `utils/reminderCc.js`
+  (`REMINDER_CC`, `reminderCc(to)`) and is applied in `services/mailer.js`; a person who is already on the To line is
+  left out of the CC so they never get two copies. Backup, welcome and password-reset emails are not copied. Hovering a
+  priority badge shows its rule (1 orange: same day, 2 yellow: within a week, 3 blue: within 2 weeks). In the SR popup,
+  section headings are `nowrap` spans (an `<Space>` with loose text and a `{count}` splits "Comments ( 0 )" onto several
+  lines); empty trails read "No date has been set yet." and a project's close button says "Close Project".
+
+- **SR Priority and numbered projects (Dec 2026)** - `srs.priority` (TINYINT NULL, 1/2/3, `migrateSRPriority`) is a
+  manual Service-Request-only field: 1 orange, 2 yellow, 3 blue (`components/PriorityBadge.jsx`, solid number circles so
+  they are never mistaken for status tags). It is sortable (blanks last), filterable (list and stat tiles), in the add/edit
+  forms, detail view, Excel export and the Update Tasks sheet (blank cell = leave as is, invalid value = row error); changes
+  go to `sr_history`. ManageEngine sync and the Deloitte import never write it. Validation lives in `utils/priority.js`;
+  clearing needs an explicit `null` (the Select gives `undefined`, so send `priority ?? null`). Digitization projects: the
+  Sr No shown in the list is a running serial (1, 2, 3 ... across pages, no gaps) computed in `SRPage.jsx` from the page
+  offset; the stored `sr_number` is only an internal key, auto-assigned as highest-ever + 1 when a project is added (the form
+  no longer asks for it), and the record `id` is what identifies a project (shown as "ID" in the detail, exported as an ID
+  column). Messages name a project by its name (`utils/srLabel.js`). The Update Tasks Digitization sheet and the list search
+  still use the stored number, which can differ from the displayed serial.
+
 - **Polish pass (Dec 2026)** - rules to keep: "today" on the server comes from `utils/localDate.js`, never
   `toISOString()` (UTC gives yesterday until 05:30 IST). An invalid or expired token is **401** (the app signs out on
   401; 403 is only for a role that may not do something). `PUT/POST /srs` validate `status`; sorting goes through

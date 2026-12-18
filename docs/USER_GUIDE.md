@@ -48,6 +48,8 @@ Use the left navigation to switch between the two record categories. Both use th
 - Select a status tile to use it as a filter. The Overdue tile uses the correct category date.
 - Select the **Total** tile to list every SR, closed ones included; the list opens active-only.
 - Use **Export Excel** to export exactly what the filters leave on screen. The workbook has every field of each record, plus an **All Comments** sheet and a **Change History** sheet for those SRs.
+- **Priority** (Service Requests only): set 1 (orange), 2 (yellow) or 3 (blue) when adding or editing an SR; leave it blank if not set. The column sorts and filters, and is included in the Excel export and the Update Tasks sheet.
+- Digitization Projects are numbered 1, 2, 3 ... automatically, in the order shown, so the numbers never have gaps. A project's **ID** (in its details and in the export) is what identifies it for good.
 - Editors can create and update records they are allowed to edit.
 - Closing, reopening, and deleting are administrator actions. Deletes are soft deletes.
 

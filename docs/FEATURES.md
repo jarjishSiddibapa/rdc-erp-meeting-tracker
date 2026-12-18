@@ -26,6 +26,7 @@ the [architecture guide](ARCHITECTURE.md).
 - Detail view with editing, comment timeline, and field-level change history.
 - Administrator controls for close, reopen, and soft delete.
 - Manual **Sync SRs from ManageEngine** action that refreshes the table, totals, and filter choices.
+- Manual **Priority** (1 orange, 2 yellow, 3 blue): sortable, filterable, editable, exported, and kept in the change history. Never written by the ManageEngine sync or the Deloitte import.
 
 ## Digitization Projects
 
@@ -36,6 +37,7 @@ the [architecture guide](ARCHITECTURE.md).
 - Category-aware overdue calculation based on Target Date.
 - Dedicated viewer permission that grants Digitization editing without granting SR editing.
 - Export, filtering, search, status tiles, details, comments, and history.
+- Projects are numbered 1, 2, 3 ... automatically in the order shown (no gaps, no typing a number); the record ID identifies a project for good and is shown in its details and in the export.
 
 ## ManageEngine ServiceDesk Plus Cloud
 
@@ -103,6 +105,8 @@ the [architecture guide](ARCHITECTURE.md).
 - One email per technician listing every open SR assigned to them in ManageEngine, oldest first, with how
   long each has been open and whether it is past its expected closure date (Deloitte and ignored contacts excluded).
 - Same manual send, inline email fixing and optional weekly automatic schedule as the pending reminders.
+- Every pending and workload reminder, manual or automatic, is always copied (CC) to the two designated
+  managers; someone who is already the recipient is not copied twice.
 
 ## SR Insights (admin)
 

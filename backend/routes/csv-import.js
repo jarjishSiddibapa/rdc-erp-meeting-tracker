@@ -3,6 +3,7 @@ const { localDate } = require('../utils/localDate');
 const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { normalizePendingWith } = require('../utils/pendingWith');
+const { normalizePriority } = require('../utils/priority');
 
 const router = express.Router();
 router.use(authenticate);
@@ -96,6 +97,13 @@ router.post('/execute', async (req, res, next) => {
 
         const existing = existingBySrNumber.get(srNum);
 
+        // Priority (Service Requests only): 1, 2 or 3. A blank cell leaves it as it is; anything else is a row error.
+        const priority = normalizePriority(row.priority);
+        if (!priority.valid) {
+          errors.push(`Row ${i + 2}: Priority must be 1, 2 or 3`); skipped++; continue;
+        }
+        const rowPriority = category === 'SR' ? priority.value ?? null : null;
+
         if (!existing) {
           if (category === 'Digitization' && !row.project_name?.trim()) {
             errors.push(`Row ${i + 2}: Project Name is required for new Digitization projects`); skipped++; continue;
@@ -111,13 +119,13 @@ router.post('/execute', async (req, res, next) => {
 
           const [insertResult] = await conn.execute(`
             INSERT INTO srs (
-              sr_number, category, scope, status, pending_with, assigned_to,
+              sr_number, category, scope, status, priority, pending_with, assigned_to,
               description, type, creation_date, created_by_name, expected_closure_date,
               project_name, process_owner, target_date,
               closed_date, created_by, updated_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `, [
-            srNum, category, category === 'SR' ? normalizeScope(row.scope) : null, status,
+            srNum, category, category === 'SR' ? normalizeScope(row.scope) : null, status, rowPriority,
             normalizePendingWith(row.pending_with),
             row.assigned_to?.trim() || null,
             row.description?.trim() || null,
@@ -142,6 +150,7 @@ router.post('/execute', async (req, res, next) => {
         // Existing SR — overwrite only the fields this row actually provides a value for.
         const candidates = {
           scope: category === 'SR' ? normalizeScope(row.scope) : null,
+          priority: rowPriority,
           pending_with: normalizePendingWith(row.pending_with),
           assigned_to: row.assigned_to?.trim() || null,
           description: row.description?.trim() || null,

@@ -34,6 +34,7 @@ const TASK_FIELDS = {
     { key: 'type',                  label: 'Type' },
     { key: 'creation_date',         label: 'Creation Date', date: true },
     { key: 'status',                label: 'Status' },
+    { key: 'priority',              label: 'Priority' },
     { key: 'created_by_name',       label: 'Created By' },
     { key: 'pending_with',          label: 'Pending With' },
     { key: 'assigned_to',           label: 'Assigned To' },

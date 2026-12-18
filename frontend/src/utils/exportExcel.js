@@ -18,7 +18,9 @@ const COMMENT_COLUMNS = [
 ];
 
 const DIGITIZATION_COLUMNS = [
-  { header: 'Sr No', get: r => r.sr_number },
+  // Numbered 1, 2, 3 ... in the order exported, like the list on screen; the ID is what identifies a project.
+  { header: 'Sr No', get: (r, i) => i + 1 },
+  { header: 'ID', get: r => r.id },
   { header: 'Project Name', get: r => r.project_name || '' },
   { header: 'Process Owner', get: r => r.process_owner || '' },
   { header: 'Pending With', get: r => r.pending_with || '' },
@@ -40,6 +42,7 @@ const SR_COLUMNS = [
   { header: 'Type', get: r => r.type || '' },
   { header: 'Creation Date', get: r => fmtDate(r.creation_date) },
   { header: 'Status', get: r => r.status },
+  { header: 'Priority', get: r => r.priority ?? '' },
   { header: 'Created By', get: r => r.created_by_name || '' },
   { header: 'Pending With', get: r => r.pending_with || '' },
   { header: 'Assigned To', get: r => r.assigned_to || '' },
@@ -63,9 +66,9 @@ const label = field => field.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase
 export function exportSRsToExcel(category, rows, related = { comments: [], history: [] }) {
   const columns = category === 'Digitization' ? DIGITIZATION_COLUMNS : SR_COLUMNS;
   const headers = columns.map(c => c.header);
-  const data = rows.map(row => {
+  const data = rows.map((row, index) => {
     const out = {};
-    columns.forEach(col => { out[col.header] = col.get(row); });
+    columns.forEach(col => { out[col.header] = col.get(row, index); });
     return out;
   });
 
@@ -73,7 +76,7 @@ export function exportSRsToExcel(category, rows, related = { comments: [], histo
   const sheetTitle = category === 'Digitization' ? 'Digitization Projects' : 'Service Requests';
   XLSX.utils.book_append_sheet(workbook, rowsToSheet(XLSX, data, headers), sheetTitle);
 
-  const numberById = new Map(rows.map(r => [r.id, r.sr_number]));
+  const numberById = new Map(rows.map((r, i) => [r.id, category === 'Digitization' ? i + 1 : r.sr_number]));
   const comments = (related.comments || []).filter(c => numberById.has(c.sr_id)).map(c => ({
     'Sr No': numberById.get(c.sr_id), Comment: c.comment, 'Commented By': c.commented_by_name || '', 'Commented At': fmtDateTime(c.commented_at),
   }));

@@ -18,6 +18,8 @@ import HoldButton from './motion/HoldButton';
 import { FadeScroll, InkStamp } from './motion/basics';
 import { runWithUndo } from './motion/undo';
 import { usePersonOptionRender } from './motion/people';
+import { PriorityBadge, PRIORITY_SELECT_OPTIONS } from './PriorityBadge';
+import { srLabel } from '../utils/srLabel';
 
 const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -112,6 +114,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         pending_with:          sr.pending_with ? sr.pending_with.split(',').map(s => s.trim()).filter(Boolean) : [],
         pending_since_date:    toDay(sr.pending_since_date),
         assigned_to:           sr.assigned_to || '',
+        priority:              sr.priority ?? undefined,
         expected_closure_date: toDay(sr.expected_closure_date),
         project_name:          sr.project_name || '',
         process_owner:         sr.process_owner || '',
@@ -134,6 +137,8 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         expected_closure_date: fromDay(values.expected_closure_date),
         target_date:           fromDay(values.target_date),
         pending_since_date:    fromDay(values.pending_since_date),
+        // An empty Select gives undefined, which would be dropped from the request and so never clear a priority.
+        ...(isDigitization ? {} : { priority: values.priority ?? null }),
       };
       // Only admin can set Closed via edit form
       if (payload.status === 'Closed' && !isAdmin) {
@@ -253,7 +258,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         )}
         {isAdmin && sr.status !== 'Closed' && !editMode && (
           <HoldButton
-            icon={<StopOutlined />} label="Close SR" holdingLabel="Closing…"
+            icon={<StopOutlined />} label={isDigitization ? 'Close Project' : 'Close SR'} holdingLabel="Closing…"
             hint="Press and hold to close. Only an admin can reopen it."
             onConfirm={async () => { await onCloseSR?.(sr); onClose(); showClosed(sr.id); }}
           />
@@ -272,10 +277,10 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
             icon={<DeleteOutlined />} label="Delete" holdingLabel="Deleting…"
             hint="Press and hold to delete. You get a few seconds to undo."
             onConfirm={() => {
-              const { id, sr_number } = sr;
+              const { id } = sr;
               onClose();
               runWithUndo({
-                title: `Deleting ${sr_number}`,
+                title: `Deleting ${srLabel(sr)}`,
                 detail: 'It is removed when the bar runs out.',
                 run: () => deleteRef.current?.(id),
               });
@@ -308,7 +313,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         // The number never wraps; the subject takes what is left and is cut with an ellipsis.
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, paddingRight: 28 }}>
           <Tag color={STATUS_COLORS[sr.status]} style={{ margin: 0 }}>{sr.status}</Tag>
-          <Text strong style={{ whiteSpace: 'nowrap' }}>{sr.sr_number}</Text>
+          <Text strong style={{ whiteSpace: 'nowrap' }}>{isDigitization ? `ID ${sr.id}` : sr.sr_number}</Text>
           <Text type="secondary" ellipsis style={{ fontWeight: 400, minWidth: 0 }}>
             {isDigitization ? sr.project_name : sr.description}
           </Text>
@@ -331,7 +336,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         <div style={{ position: 'relative' }}>
         {stamp && <div className="popup-stamp"><InkStamp key={`${sr.id}-${stamp.label}`} {...stamp} /></div>}
         <Descriptions bordered column={isMobile ? 1 : 2} size="small" style={{ marginBottom: 16 }}>
-          <Descriptions.Item label="SR Number">{sr.sr_number}</Descriptions.Item>
+          <Descriptions.Item label={isDigitization ? 'ID' : 'SR Number'}>{isDigitization ? sr.id : sr.sr_number}</Descriptions.Item>
           <Descriptions.Item label="Category"><Tag>{sr.category}</Tag></Descriptions.Item>
           <Descriptions.Item label="Status"><Tag color={STATUS_COLORS[sr.status]}>{sr.status}</Tag></Descriptions.Item>
           <Descriptions.Item label="Pending With">
@@ -350,6 +355,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
               <Descriptions.Item label="Internal/External">
                 {sr.scope ? <Tag color={SCOPE_COLORS[sr.scope]}>{sr.scope}</Tag> : '-'}
               </Descriptions.Item>
+              <Descriptions.Item label="Priority"><PriorityBadge value={sr.priority} /></Descriptions.Item>
               <Descriptions.Item label="Type">{sr.type || '-'}</Descriptions.Item>
               <Descriptions.Item label="Created By">{sr.created_by_name || '-'}</Descriptions.Item>
               <Descriptions.Item label="Assigned To">{sr.assigned_to || '-'}</Descriptions.Item>
@@ -453,9 +459,18 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="assigned_to" label="Assigned To">
-                <AutoComplete options={assignedToOptions} filterOption={filterOption} />
-              </Form.Item>
+              <Row gutter={16}>
+                <Col xs={24} sm={8}>
+                  <Form.Item name="priority" label="Priority">
+                    <Select allowClear placeholder="Not set" options={PRIORITY_SELECT_OPTIONS} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={16}>
+                  <Form.Item name="assigned_to" label="Assigned To">
+                    <AutoComplete options={assignedToOptions} filterOption={filterOption} />
+                  </Form.Item>
+                </Col>
+              </Row>
             </>
           )}
 
@@ -495,7 +510,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
 
       {/* ── Comments ── */}
       <Divider orientation="left" style={{ margin: '12px 0' }}>
-        <Space><CommentOutlined /> Comments ({(sr.comments || []).length})</Space>
+        <Space size={8}><CommentOutlined /><span style={{ whiteSpace: 'nowrap' }}>{`Comments (${(sr.comments || []).length})`}</span></Space>
       </Divider>
 
       <FadeScroll maxHeight={240} style={{ marginBottom: 12 }}>
@@ -546,13 +561,13 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
       <Divider orientation="left" style={{ margin: '16px 0 12px' }}>
         <Space>
           <CalendarOutlined />
-          {isDigitization ? 'Target Date' : 'Expected Closure Date'} History
+          <span style={{ whiteSpace: 'nowrap' }}>{`${isDigitization ? 'Target Date' : 'Expected Closure Date'} History`}</span>
           <Badge count={closureDateChanges.length} showZero color={closureDateChanges.length ? '#00B51A' : '#d9d9d9'} />
         </Space>
       </Divider>
       {closureTimelineItems.length === 0 ? (
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Never changed since it was set to {fmt(sr[closureDateField])}.
+          {sr[closureDateField] ? `Never changed since it was set to ${fmt(sr[closureDateField])}.` : 'No date has been set yet.'}
         </Text>
       ) : (
         <FadeScroll maxHeight={260}><Timeline style={{ paddingTop: 6 }} items={closureTimelineItems} /></FadeScroll>
@@ -562,13 +577,13 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
       <Divider orientation="left" style={{ margin: '16px 0 12px' }}>
         <Space>
           <UserOutlined />
-          Pending With / Assigned To Trail
+          <span style={{ whiteSpace: 'nowrap' }}>Pending With / Assigned To Trail</span>
           <Badge count={ownershipChanges.length} showZero color={ownershipChanges.length ? '#00B51A' : '#d9d9d9'} />
         </Space>
       </Divider>
       {ownershipTimelineItems.length === 0 ? (
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Never changed since Pending With was set to {sr.pending_with || '(empty)'}.
+          {sr.pending_with ? `Never changed since Pending With was set to ${sr.pending_with}.` : 'Pending With has not been set yet.'}
         </Text>
       ) : (
         <FadeScroll maxHeight={260}><Timeline style={{ paddingTop: 6 }} items={ownershipTimelineItems} /></FadeScroll>
@@ -578,7 +593,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
       {historyItems.length > 0 && (
         <>
           <Divider orientation="left" style={{ margin: '16px 0 12px' }}>
-            <Space><HistoryOutlined /> Field Change History</Space>
+            <Space size={8}><HistoryOutlined /><span style={{ whiteSpace: 'nowrap' }}>Field Change History</span></Space>
           </Divider>
           <FadeScroll maxHeight={320}><Timeline style={{ paddingTop: 6 }} items={historyItems} /></FadeScroll>
         </>

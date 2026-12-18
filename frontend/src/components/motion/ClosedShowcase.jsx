@@ -6,6 +6,7 @@ import { srAPI } from '../../services/api';
 import { DecodeText, InkStamp } from './basics';
 import { srFacts } from './srFacts';
 import { showClosedListener } from './showClosed';
+import { srLabel } from '../../utils/srLabel';
 
 const SHOW_MS = 4000;
 
@@ -50,7 +51,7 @@ export default function ClosedShowcase() {
     <Modal
       open={open}
       onCancel={() => { hold(); setOpen(false); }}
-      title={`${sr.sr_number} is closed`}
+      title={`${srLabel(sr)} is closed`}
       footer={null}
       width={580}
       centered
@@ -61,7 +62,7 @@ export default function ClosedShowcase() {
           <div className="sr-ticket-stub">
             <span className="foil" aria-hidden="true" />
             <small>{facts.digitization ? 'Project' : 'Service request'}</small>
-            <strong><DecodeText text={sr.sr_number} /></strong>
+            <strong><DecodeText text={facts.digitization ? `#${sr.id}` : sr.sr_number} /></strong>
             <small>RDC ERP</small>
           </div>
           <div className="sr-ticket-body">

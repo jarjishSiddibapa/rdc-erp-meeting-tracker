@@ -55,6 +55,7 @@ async function createTables() {
       category VARCHAR(20) NOT NULL CHECK (category IN ('SR', 'Digitization')),
       scope VARCHAR(20) NULL CHECK (scope IN ('Internal', 'External')),
       status VARCHAR(20) NOT NULL DEFAULT 'Open',
+      priority TINYINT NULL CHECK (priority IN (1, 2, 3)),
       pending_with VARCHAR(255),
       pending_since_date DATE,
       assigned_to VARCHAR(255),
@@ -469,6 +470,20 @@ async function migratePendingSinceDate() {
   }
 }
 
+// Priority (1 orange, 2 yellow, 3 blue) was added after srs already existed on production, so it
+// needs this ALTER - CREATE TABLE IF NOT EXISTS above does nothing for an existing table.
+async function migrateSRPriority() {
+  const [cols] = await pool.query(
+    `SELECT COLUMN_NAME FROM information_schema.columns
+     WHERE table_schema = ? AND table_name = 'srs' AND COLUMN_NAME = 'priority'`,
+    [DB_NAME]
+  );
+  if (cols.length === 0) {
+    await pool.query('ALTER TABLE srs ADD COLUMN priority TINYINT NULL CHECK (priority IN (1, 2, 3)) AFTER status');
+    console.log('Migrated: added srs.priority column.');
+  }
+}
+
 async function migrateManageEngineSyncRuns() {
   const [cols] = await pool.query(
     `SELECT COLUMN_NAME FROM information_schema.columns
@@ -589,6 +604,7 @@ async function initDb() {
   await migrateSRsTable();
   await migrateUniqueActiveSrNumbers();
   await migratePendingSinceDate();
+  await migrateSRPriority();
   await migrateManageEngineSyncRuns();
   await migrateBackupEmailColumns();
   await migrateContactsIgnored();

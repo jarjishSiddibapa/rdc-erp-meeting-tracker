@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { message } from 'antd';
 import { srAPI } from '../services/api';
 import SRDetail from './SRDetail';
+import { srLabel } from '../utils/srLabel';
 
 // Opens the standard SR detail/edit modal from anywhere a row can be clicked (the Reports tabs, the
 // Resolution Insights drawer) with the same close / reopen / hold / delete behaviour as the SR page.
@@ -32,9 +33,9 @@ export default function useSRDetailPanel(onChanged) {
       open={open}
       onClose={() => setOpen(false)}
       onUpdated={updated => { setSR(updated); onChanged?.(); }}
-      onCloseSR={row => run(() => srAPI.close(row.id), `${row.sr_number} closed`)}
-      onReopenSR={row => run(() => srAPI.reopen(row.id), `${row.sr_number} reopened`)}
-      onSetOnHold={row => run(() => srAPI.update(row.id, { status: 'On Hold' }), `${row.sr_number} put on hold`)}
+      onCloseSR={row => run(() => srAPI.close(row.id), `${srLabel(row)} closed`)}
+      onReopenSR={row => run(() => srAPI.reopen(row.id), `${srLabel(row)} reopened`)}
+      onSetOnHold={row => run(() => srAPI.update(row.id, { status: 'On Hold' }), `${srLabel(row)} put on hold`)}
       onDelete={id => run(() => srAPI.delete(id), 'Deleted')}
     />
   );

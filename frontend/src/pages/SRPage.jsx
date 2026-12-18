@@ -17,6 +17,8 @@ import BrandButton from '../components/ui/BrandButton';
 import MorphButton from '../components/motion/MorphButton';
 import ResizableTitle from '../components/ui/ResizableTitle';
 import { paginationConfig } from '../utils/pagination';
+import { PriorityBadge, PRIORITIES } from '../components/PriorityBadge';
+import { srLabel } from '../utils/srLabel';
 
 const BRAND = '#00B51A';
 const MANAGEENGINE_MESSAGE_KEY = 'manageengine-sr-sync';
@@ -67,7 +69,7 @@ function PendingSinceCell({ days, isClosed }) {
 }
 
 // Column definitions vary per category — no Actions column (moved into SR detail popup)
-function buildColumns({ category, onView, filters, typeOptions, pendingWithOptions, assignedToOptions }) {
+function buildColumns({ category, onView, filters, typeOptions, pendingWithOptions, assignedToOptions, pageOffset }) {
   const cellStyle = { whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 13, lineHeight: 1.45 };
 
   // Every column is server-side sortable; sortOrder reflects the currently active sort
@@ -95,6 +97,25 @@ function buildColumns({ category, onView, filters, typeOptions, pendingWithOptio
       </Button>
     )
   });
+
+  // Projects are numbered 1, 2, 3 ... in the order shown, carrying on across pages, so the numbers always run
+  // without gaps as projects are closed, deleted or filtered. The ID (in the project's details) is what
+  // identifies a project for good.
+  const projectNoCol = sortable({
+    title: 'Sr No', dataIndex: 'sr_number', width: 70, fixed: 'left',
+    render: (_, row, index) => (
+      <Button type="link" style={{ padding: 0, fontWeight: 600, fontSize: 13 }} onClick={() => onView(row)}>
+        {pageOffset + index + 1}
+      </Button>
+    )
+  });
+
+  // Orange, yellow, blue for 1, 2, 3. Entered by hand, so blank until someone sets it.
+  const priorityCol = {
+    ...sortable({ title: 'Priority', dataIndex: 'priority', width: 112, align: 'center', render: v => <PriorityBadge value={v} /> }),
+    filters: PRIORITIES.map(p => ({ text: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><PriorityBadge value={p.value} size={18} /></span>, value: String(p.value) })),
+    filteredValue: filters.priority ? filters.priority.split(',') : null,
+  };
 
   const lastCommentCol = sortable({
     title: 'Comments',
@@ -143,7 +164,7 @@ function buildColumns({ category, onView, filters, typeOptions, pendingWithOptio
 
   if (category === 'Digitization') {
     return [
-      srNoCol,
+      projectNoCol,
       sortable({ title: 'Project Name', dataIndex: 'project_name', width: 180, render: v => <div style={cellStyle}>{v || '—'}</div> }),
       sortable({ title: 'Process Owner', dataIndex: 'process_owner', width: 120, render: v => v || '—' }),
       pendingWithCol,
@@ -161,6 +182,7 @@ function buildColumns({ category, onView, filters, typeOptions, pendingWithOptio
   // Status, Internal/External, Type.
   return [
     srNoCol,
+    priorityCol,
     sortable({ title: 'Description', dataIndex: 'description', width: 200, render: v => <div style={cellStyle}>{v || '—'}</div> }),
     sortable({ title: 'Created', dataIndex: 'creation_date', width: 145, render: (_, row) => fmtCreated(row) }),
     lastCommentCol,
@@ -203,7 +225,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   const [pendingWithOptions, setPendingWithOptions] = useState([]);
   const [assignedToOptions, setAssignedToOptions] = useState([]);
 
-  const [filters, setFilters] = useState({ status: '', overdue: false, includeClosed: false, scope: '', type: '', pendingWith: initialPendingWith, assignedTo: '', search: initialSearch, sortField: '', sortOrder: '' });
+  const [filters, setFilters] = useState({ status: '', overdue: false, includeClosed: false, scope: '', priority: '', type: '', pendingWith: initialPendingWith, assignedTo: '', search: initialSearch, sortField: '', sortOrder: '' });
   const [pagination, setPagination] = useState({ page: 1, limit: 20 });
   const [searchText, setSearchText] = useState(initialSearch);
   const [colWidths, setColWidths] = useState({});
@@ -241,6 +263,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       if (filters.status) params.status = filters.status;
       if (filters.overdue) params.overdue = 'true';
       if (filters.scope) params.scope = filters.scope;
+      if (filters.priority) params.priority = filters.priority;
       if (filters.type) params.type = filters.type;
       if (filters.pendingWith) params.pendingWith = filters.pendingWith;
       if (filters.assignedTo) params.assignedTo = filters.assignedTo;
@@ -268,6 +291,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
     try {
       const params = { category };
       if (filters.scope) params.scope = filters.scope;
+      if (filters.priority) params.priority = filters.priority;
       if (filters.type) params.type = filters.type;
       if (filters.pendingWith) params.pendingWith = filters.pendingWith;
       if (filters.assignedTo) params.assignedTo = filters.assignedTo;
@@ -279,7 +303,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       // whenever the user changes filters before the previous response arrives.
       if (error.name !== 'AbortError') { /* no-op */ }
     }
-  }, [category, filters.scope, filters.type, filters.pendingWith, filters.assignedTo, filters.search]);
+  }, [category, filters.scope, filters.priority, filters.type, filters.pendingWith, filters.assignedTo, filters.search]);
 
   const listScopeKey = JSON.stringify([category, filters]);
   const previousListScopeRef = useRef(listScopeKey);
@@ -355,7 +379,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   async function handleClose(sr) {
     try {
       await srAPI.close(sr.id);
-      message.success(`${sr.sr_number} closed`);
+      message.success(`${srLabel(sr)} closed`);
       fetchSRs(); fetchStats();
     } catch (e) { message.error(e.response?.data?.message || 'Failed to close'); }
   }
@@ -363,7 +387,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   async function handleReopen(sr) {
     try {
       await srAPI.reopen(sr.id);
-      message.success(`${sr.sr_number} reopened`);
+      message.success(`${srLabel(sr)} reopened`);
       fetchSRs(); fetchStats();
     } catch (e) { message.error(e.response?.data?.message || 'Failed to reopen'); }
   }
@@ -371,7 +395,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   async function handleSetOnHold(sr) {
     try {
       await srAPI.update(sr.id, { status: 'On Hold' });
-      message.success(`${sr.sr_number} put on hold`);
+      message.success(`${srLabel(sr)} put on hold`);
       fetchSRs(); fetchStats();
     } catch (e) { message.error(e.response?.data?.message || 'Failed to update status'); }
   }
@@ -392,6 +416,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
       if (filters.status) params.status = filters.status;
       if (filters.overdue) params.overdue = 'true';
       if (filters.scope) params.scope = filters.scope;
+      if (filters.priority) params.priority = filters.priority;
       if (filters.type) params.type = filters.type;
       if (filters.pendingWith) params.pendingWith = filters.pendingWith;
       if (filters.assignedTo) params.assignedTo = filters.assignedTo;
@@ -463,8 +488,8 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   // — fresh render closures, fresh onHeaderCell/onResize — on every character typed, which
   // antd/rc-table then treats as "columns changed" and re-renders every visible row for.
   const rawColumns = useMemo(
-    () => buildColumns({ category, onView: openDetail, filters, typeOptions, pendingWithOptions, assignedToOptions }),
-    [category, openDetail, filters, typeOptions, pendingWithOptions, assignedToOptions]
+    () => buildColumns({ category, onView: openDetail, filters, typeOptions, pendingWithOptions, assignedToOptions, pageOffset: (pagination.page - 1) * pagination.limit }),
+    [category, openDetail, filters, typeOptions, pendingWithOptions, assignedToOptions, pagination.page, pagination.limit]
   );
   const columns = useMemo(() => rawColumns.map(col => {
     const width = colWidths[col.dataIndex] ?? col.width;
@@ -482,12 +507,12 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
   }), [rawColumns, colWidths]);
 
   const isDigitization = category === 'Digitization';
-  const hasActiveFilters = !!(filters.status || filters.includeClosed || filters.overdue || filters.scope || filters.type || filters.pendingWith || filters.assignedTo || filters.search || filters.sortField);
+  const hasActiveFilters = !!(filters.status || filters.includeClosed || filters.overdue || filters.scope || filters.priority || filters.type || filters.pendingWith || filters.assignedTo || filters.search || filters.sortField);
 
   function handleClearFilters() {
     clearTimeout(searchDebounceRef.current);
     setSearchText('');
-    setFilters(f => ({ ...f, status: '', overdue: false, includeClosed: false, scope: '', type: '', pendingWith: '', assignedTo: '', search: '', sortField: '', sortOrder: '' }));
+    setFilters(f => ({ ...f, status: '', overdue: false, includeClosed: false, scope: '', priority: '', type: '', pendingWith: '', assignedTo: '', search: '', sortField: '', sortOrder: '' }));
   }
 
   return (
@@ -603,7 +628,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
             components={{ header: { cell: ResizableTitle } }}
             dataSource={srs}
             loading={loading}
-            scroll={{ x: isDigitization ? 900 : 1310, y: 'calc(100vh - 340px)' }}
+            scroll={{ x: isDigitization ? 880 : 1422, y: 'calc(100vh - 340px)' }}
             size="small"
             rowClassName={row => row.status === 'Closed' ? 'row-closed' : ''}
             onChange={(paginationInfo, tableFilters, sorter) => {
@@ -614,6 +639,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
               const next = {
                 status: (tableFilters.status || []).join(','),
                 scope: (tableFilters.scope || []).join(','),
+                priority: (tableFilters.priority || []).join(','),
                 type: (tableFilters.type || []).join(','),
                 pendingWith: (tableFilters.pending_with || []).join(','),
                 assignedTo: (tableFilters.assigned_to || []).join(','),
@@ -621,7 +647,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
                 sortOrder: sorter.order || '',
               };
               setFilters(f => (
-                f.status === next.status && f.scope === next.scope && f.type === next.type &&
+                f.status === next.status && f.scope === next.scope && f.priority === next.priority && f.type === next.type &&
                 f.pendingWith === next.pendingWith && f.assignedTo === next.assignedTo &&
                 f.sortField === next.sortField && f.sortOrder === next.sortOrder
               ) ? f : { ...f, ...next });

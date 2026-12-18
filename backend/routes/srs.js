@@ -3,6 +3,7 @@ const { pool } = require('../db/pool');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { splitPendingWith, normalizePendingWith, buildPendingWithClause } = require('../utils/pendingWith');
 const { localDate } = require('../utils/localDate');
+const { normalizePriority } = require('../utils/priority');
 
 const router = express.Router();
 router.use(authenticate);
@@ -38,6 +39,7 @@ const FIELD_TRANSFORMS = {
   description: trimOrNull, type: trimOrNull, created_by_name: trimOrNull,
   pending_with: normalizePendingWith, assigned_to: trimOrNull,
   project_name: trimOrNull, process_owner: trimOrNull,
+  priority: v => normalizePriority(v).value ?? null,
 };
 
 // Columns that may be sorted on, mapped to their SQL expression (whitelisted to prevent injection)
@@ -48,6 +50,7 @@ const SORTABLE_FIELDS = {
   type: 's.type',
   creation_date: 's.creation_date',
   status: 's.status',
+  priority: 's.priority',
   created_by_name: 's.created_by_name',
   pending_with: 's.pending_with',
   assigned_to: 's.assigned_to',
@@ -61,7 +64,7 @@ const SORTABLE_FIELDS = {
 };
 
 // Dates that are not filled in, and blank text, go to the bottom in both sort directions.
-const BLANKS_LAST_DATES = ['creation_date', 'expected_closure_date', 'target_date', 'last_comment_at'];
+const BLANKS_LAST_DATES = ['creation_date', 'expected_closure_date', 'target_date', 'last_comment_at', 'priority'];
 const BLANKS_LAST_TEXT = ['description', 'scope', 'type', 'created_by_name', 'pending_with', 'assigned_to', 'project_name', 'process_owner'];
 
 function orderBy(sortField, sortOrder) {
@@ -102,7 +105,7 @@ async function saveWithHistory(sql, params, srId, entries, userId) {
 // List SRs with optional filters
 router.get('/', async (req, res, next) => {
   try {
-    const { category, status, scope, type, pendingWith, assignedTo, search, excludeClosed, overdue, sortField, sortOrder, page = 1, limit = 50 } = req.query;
+    const { category, status, priority, scope, type, pendingWith, assignedTo, search, excludeClosed, overdue, sortField, sortOrder, page = 1, limit = 50 } = req.query;
     let where = 'WHERE s.is_deleted = 0';
     const params = [];
     // Digitization tracks its due date as target_date, not expected_closure_date.
@@ -133,6 +136,7 @@ router.get('/', async (req, res, next) => {
     else if (excludeClosed === 'true') { where += " AND s.status != 'Closed'"; }
     if (overdue === 'true') { where += ` AND s.status != 'Closed' AND ${dueDateField} < CURDATE()`; }
     addInFilter('s.scope', scope);
+    addInFilter('s.priority', priority);
     addInFilter('s.type', type);
     addPendingWithFilter('s.pending_with', pendingWith);
     addInFilter('s.assigned_to', assignedTo);
@@ -255,17 +259,34 @@ router.get('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// The next free project number: one more than the highest number ever used (deleted ones included, so a
+// number is never handed out twice). Only digits count; any other text in the column is ignored.
+async function nextProjectNumber() {
+  const [[row]] = await pool.query(
+    "SELECT COALESCE(MAX(CAST(sr_number AS UNSIGNED)), 0) + 1 AS next FROM srs WHERE category = 'Digitization' AND sr_number REGEXP '^[0-9]+$'"
+  );
+  return String(row.next);
+}
+
 // Create SR — admin/editor for either category; a viewer flagged can_edit_digitization may
 // create Digitization Projects only.
 router.post('/', async (req, res, next) => {
   try {
     const { category } = req.body;
-    const sr_number = (req.body.sr_number || '').trim();
-    if (!sr_number || !category) return res.status(400).json({ message: 'SR Number and Category are required' });
+    if (!category) return res.status(400).json({ message: 'SR Number and Category are required' });
     if (!['SR', 'Digitization'].includes(category))
       return res.status(400).json({ message: 'Invalid category' });
     if (!canWriteCategory(req.user, category))
       return res.status(403).json({ message: 'Insufficient permissions' });
+
+    // Projects are numbered 1, 2, 3 ... by the app (the list shows a running serial), so nobody
+    // types a project number. The stored number is only an internal key; people identify a project by its ID.
+    let sr_number = (req.body.sr_number || '').trim();
+    if (category === 'Digitization' && !sr_number) sr_number = await nextProjectNumber();
+    if (!sr_number) return res.status(400).json({ message: 'SR Number and Category are required' });
+
+    const priority = normalizePriority(req.body.priority);
+    if (!priority.valid) return res.status(400).json({ message: 'Priority must be 1, 2 or 3' });
 
     const [existingRows] = await pool.execute(
       'SELECT id FROM srs WHERE sr_number = ? AND category = ? AND is_deleted = 0', [sr_number, category]
@@ -296,13 +317,13 @@ router.post('/', async (req, res, next) => {
 
     const [result] = await pool.execute(`
       INSERT INTO srs (
-        sr_number, category, scope, status, pending_with, assigned_to,
+        sr_number, category, scope, status, priority, pending_with, assigned_to,
         description, type, creation_date, created_by_name, expected_closure_date,
         project_name, process_owner, target_date,
         created_by, updated_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
-      sr_number, category, category === 'SR' ? scope : null, status || 'Open', pending_with, assigned_to,
+      sr_number, category, category === 'SR' ? scope : null, status || 'Open', category === 'SR' ? priority.value ?? null : null, pending_with, assigned_to,
       description, type, creation_date || null, created_by_name, expected_closure_date || null,
       project_name, process_owner, target_date || null,
       req.user.id, req.user.id
@@ -338,10 +359,15 @@ router.put('/:id', async (req, res, next) => {
     if (sr.status === 'Closed' && req.body.status !== undefined && req.body.status !== 'Closed' && req.user.role !== 'admin')
       return res.status(403).json({ message: 'Only admin can reopen an SR' });
 
+    if (!normalizePriority(req.body.priority).valid)
+      return res.status(400).json({ message: 'Priority must be 1, 2 or 3' });
+
     const editableFields = [
       'description', 'type', 'creation_date', 'created_by_name', 'pending_with', 'assigned_to',
       'expected_closure_date', 'status', 'project_name', 'process_owner', 'target_date', 'scope',
-      'pending_since_date'
+      'pending_since_date',
+      // Priority belongs to Service Requests only.
+      ...(sr.category === 'SR' ? ['priority'] : []),
     ];
 
     const updates = [];
@@ -541,7 +567,7 @@ router.get('/meta/distinct', async (req, res, next) => {
 // to), but never the status filter itself, since the tiles are what set that filter.
 router.get('/stats/summary', async (req, res, next) => {
   try {
-    const { category, search, scope, type, pendingWith, assignedTo } = req.query;
+    const { category, search, priority, scope, type, pendingWith, assignedTo } = req.query;
 
     if (!category) {
       // Digitization tracks its due date as target_date, not expected_closure_date — this
@@ -585,6 +611,7 @@ router.get('/stats/summary', async (req, res, next) => {
       params.push(...clause.params);
     }
     addInFilter('scope', scope);
+    addInFilter('priority', priority);
     addInFilter('type', type);
     addPendingWithFilter('pending_with', pendingWith);
     addInFilter('assigned_to', assignedTo);

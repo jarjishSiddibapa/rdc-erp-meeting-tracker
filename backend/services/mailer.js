@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { reminderCc } = require('../utils/reminderCc');
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -138,6 +139,7 @@ async function sendPendingReminderEmail({ to, name, srs }) {
   await transporter.sendMail({
     from: `"RDC Digitization Review" <${process.env.SMTP_USER}>`,
     to,
+    cc: reminderCc(to),
     subject: `Reminder: ${srs.length} Service Request${srs.length === 1 ? '' : 's'} pending with you`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #111827;">
@@ -200,6 +202,7 @@ async function sendWorkloadReminderEmail({ to, name, srs }) {
   await transporter.sendMail({
     from: `"RDC Digitization Review" <${process.env.SMTP_USER}>`,
     to,
+    cc: reminderCc(to),
     subject: headline,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 720px; margin: 0 auto; color: #111827;">
