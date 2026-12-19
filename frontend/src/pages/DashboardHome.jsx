@@ -16,17 +16,17 @@ import { LoadingNotice } from '../components/ui/LoadingNotice';
 import { textSorter, numberSorter } from '../utils/tableTools';
 
 const { Title, Text } = Typography;
-const BRAND = '#00B51A';
+const BRAND = 'var(--brand)';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // A palette anchored in the brand green rather than an unrelated rainbow. One warm
 // accent reserved for "needs attention" tiles, everything else a shade of brand green.
 const PALETTE = {
-  total: '#00B51A',
-  pending: '#c2760c',
-  overdue: '#cf1322',
-  added: '#048a17',
-  closedWeek: '#3ecf5c',
+  total: 'var(--tile-total, #00B51A)',
+  pending: 'var(--tile-pending, #c2760c)',
+  overdue: 'var(--tile-overdue, #cf1322)',
+  added: 'var(--tile-added, #048a17)',
+  closedWeek: 'var(--tile-closedWeek, #3ecf5c)',
 };
 
 function StatCard({ title, value, icon, color, formula }) {

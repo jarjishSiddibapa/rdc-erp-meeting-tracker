@@ -37,6 +37,10 @@ Cloud, Excel-based bulk operations, role administration, and recoverable MySQL b
 
 ## Product capabilities
 
+Admins can switch the site-wide Christmas theme on or off in **Account menu → User settings**.
+[Try the interactive preview](docs/explanations/christmas.html) or [read the guide](docs/USER_GUIDE.md#christmas-theme).
+
+
 | Capability | What it delivers |
 | --- | --- |
 | Operational dashboard | Current workload, overdue exposure, rolling seven-day movement, formulas, and workload share by owner |

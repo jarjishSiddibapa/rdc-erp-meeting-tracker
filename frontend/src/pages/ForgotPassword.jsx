@@ -1,3 +1,4 @@
+import { Ornaments } from '../components/ChristmasArt';
 import { useState } from 'react';
 import { Form, Input, Button, Typography, Alert } from 'antd';
 import { MailOutlined, ArrowLeftOutlined } from '@ant-design/icons';
@@ -5,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { authAPI } from '../services/api';
 
 const { Title, Text } = Typography;
-const BRAND = '#00B51A';
+const BRAND = 'var(--brand)';
 
 export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
@@ -26,11 +27,12 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div style={{
+    <div className="password-page" style={{
       display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center',
       fontFamily: 'Segoe UI, sans-serif', border: `10px solid ${BRAND}`, boxSizing: 'border-box',
       background: '#f6faf7',
     }}>
+      <Ornaments />
       <div style={{
         width: 420, background: '#fff', borderRadius: 16, padding: '40px 36px',
         boxShadow: '0 12px 40px rgba(0,0,0,0.08)',

@@ -4,6 +4,14 @@ This document is the complete product capability inventory for RDC Digitization 
 day-to-day instructions, see the [user guide](USER_GUIDE.md). For implementation details, see
 the [architecture guide](ARCHITECTURE.md).
 
+## Site appearance
+
+- The admin account menu includes **User settings → Christmas theme**. One saved switch controls the entire site.
+- Pine and cranberry dashboard tiles, warm table headers, ornaments, snowy trees and Santa hats appear when enabled.
+  Narrow screens omit the dashboard ornaments to keep controls clear. Status and priority meanings stay the same.
+- Switching pages briefly lights the star and moves the snow. The ornaments react to form focus and header
+  hover. The account hat responds to keyboard focus and menu opening. Seasonal motion respects reduced motion.
+
 ## Dashboard and operational visibility
 
 - Current SR totals for all records, pending, overdue, added in seven days, and closed in seven days.

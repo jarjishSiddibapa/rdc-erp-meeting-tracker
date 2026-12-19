@@ -191,6 +191,11 @@ Focused backend tests exist, but verification also means exercising the real run
 
 ### Feature history (why things are shaped this way)
 
+- **Christmas theme (Dec 2026)** — Account menu → User settings is admin-only. The global switch in
+  `site_appearance` (id 1, initially on) persists across restarts. Public GET and admin PUT at `/api/appearance`
+  serve a single boolean. `App.jsx` sets Ant Design tokens and the root `data-christmas` attribute for
+  `christmas.css`. Other tabs refresh to pick up changes. Keep both hats and seasonal art behind this switch.
+
 Most-recent-relevant-first:
 
 - **Reminder CC and priority hover (Dec 2026)** - every SR reminder email (pending-with and workload, manual or weekly

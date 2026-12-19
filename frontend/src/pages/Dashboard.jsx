@@ -1,11 +1,13 @@
+import { Ornaments, WinterScene } from '../components/ChristmasArt';
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Typography, Space, Tag, theme, Tooltip, Grid } from 'antd';
+import { Modal, Switch, Alert, Layout, Menu, Avatar, Dropdown, Typography, Space, Tag, theme, Tooltip, Grid } from 'antd';
 import {
-  DatabaseOutlined, TeamOutlined, LockOutlined, LogoutOutlined,
+  SettingOutlined, DatabaseOutlined, TeamOutlined, LockOutlined, LogoutOutlined,
   UserOutlined, ProjectOutlined, CloudServerOutlined,
   FileExcelOutlined, DashboardOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
   BarChartOutlined, FieldTimeOutlined,
 } from '@ant-design/icons';
+import { appearanceAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { LoadingNotice } from '../components/ui/LoadingNotice';
 import { DrawnRule } from '../components/motion/basics';
@@ -40,7 +42,7 @@ function preloadPage(key) {
 
 const { Header, Sider, Content, Footer } = Layout;
 const { Text } = Typography;
-const BRAND = '#00B51A';
+const BRAND = 'var(--brand)';
 
 const ROLE_COLORS = { admin: 'red', editor: 'blue', viewer: 'green' };
 
@@ -74,7 +76,24 @@ const TITLES = {
 
 const ALL_KEYS = [...MENU_ITEMS.filter(i => i.key).map(i => i.key), 'password'];
 
-export default function Dashboard() {
+export default function Dashboard({ appearance }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  async function saveTheme(enabled) {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const { data } = await appearanceAPI.save(enabled);
+      appearance.setChristmas(data.christmas);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const { user, logout } = useAuth();
   const isAdmin = user?.role === 'admin';
 
@@ -130,11 +149,16 @@ export default function Dashboard() {
 
   const userMenu = {
     items: [
+      ...(isAdmin ? [{ key: 'settings', icon: <SettingOutlined />, label: 'User settings' }] : []),
       { key: 'password', icon: <LockOutlined />, label: 'Change Password' },
       { type: 'divider' },
       { key: 'logout', icon: <LogoutOutlined />, label: 'Logout', danger: true },
     ],
-    onClick: ({ key }) => key === 'logout' ? logout() : setActiveKey(key),
+    onClick: ({ key }) => {
+      if (key === 'settings') setSettingsOpen(true);
+      else if (key === 'logout') logout();
+      else setActiveKey(key);
+    },
   };
 
   function selectMenu({ key }) {
@@ -170,7 +194,7 @@ export default function Dashboard() {
           itself — antd applies its own !important-heavy inline styles directly to
           .ant-layout-sider for its collapse animation, which silently overrides a
           transform set on that same element. */}
-      <div style={isMobile ? {
+      <div className="navigation-rail" style={isMobile ? {
         position: 'fixed', insetInlineStart: 0, top: 0, bottom: 0, zIndex: 1000, height: '100dvh',
         transform: collapsed ? 'translateX(-100%)' : 'translateX(0)',
         transition: 'transform 0.25s ease',
@@ -179,7 +203,7 @@ export default function Dashboard() {
         collapsible collapsed={isMobile ? false : collapsed} onCollapse={setCollapsed} trigger={null}
         style={{
           background: token.colorBgContainer, borderRight: `1px solid ${token.colorBorderSecondary}`,
-          height: isMobile ? '100%' : undefined,
+          height: isMobile || appearance.christmas ? '100%' : undefined,
         }}
         width={220}
       >
@@ -232,6 +256,7 @@ export default function Dashboard() {
           items={menuItems}
           style={{ border: 'none', marginTop: 4 }}
         />
+        <WinterScene key={activeKey} />
       </Sider>
       </div>
 
@@ -262,13 +287,16 @@ export default function Dashboard() {
             </span>
           </Space>
 
+          <Ornaments key={`art-${activeKey}`} />
           <Space size={{ xs: 10, sm: 20 }}>
-            <Dropdown menu={userMenu} placement="bottomRight">
-              <Space style={{ cursor: 'pointer' }}>
-                <Avatar size="small" icon={<UserOutlined />} style={{ background: token.colorPrimary }} />
-                <Text className="hide-on-mobile">{user?.full_name}</Text>
-                <Tag color={ROLE_COLORS[user?.role]}>{user?.role?.toUpperCase()}</Tag>
-              </Space>
+            <Dropdown menu={userMenu} trigger={['hover', 'click']} placement="bottomRight">
+              <button type="button" aria-label="Account menu" className="account-menu">
+                <Space>
+                  <Avatar size="small" icon={<UserOutlined />} style={{ background: token.colorPrimary }} />
+                  <Text className="hide-on-mobile">{user?.full_name}</Text>
+                  <Tag color={ROLE_COLORS[user?.role]}>{user?.role?.toUpperCase()}</Tag>
+                </Space>
+              </button>
             </Dropdown>
           </Space>
         </Header>
@@ -293,6 +321,21 @@ export default function Dashboard() {
           updated & maintained by Jarjish :)
         </Footer>
       </Layout>
+      {isAdmin && (
+        <Modal title="User settings" open={settingsOpen} footer={null} width={440}
+          onCancel={() => setSettingsOpen(false)}>
+          <div className="appearance-setting">
+            <div>
+              <Text strong id="christmas-label">Christmas theme</Text>
+              <div><Text type="secondary">Applies to everyone, including the sign-in page. Other open tabs update on refresh.</Text></div>
+            </div>
+            <Switch aria-labelledby="christmas-label" checked={appearance.christmas === true}
+              disabled={appearance.christmas === null} loading={saving} onChange={saveTheme} />
+          </div>
+          {appearance.christmas === null && <Alert type="warning" title="Reload the page to retrieve the current setting." />}
+          {saveError && <Alert type="error" title="Could not save the theme. Please try again." />}
+        </Modal>
+      )}
       <ClosedShowcase />
     </Layout>
   );

@@ -30,6 +30,12 @@ async function ensureDatabaseExists() {
 }
 
 async function createTables() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS site_appearance (
+    id TINYINT PRIMARY KEY,
+    christmas BOOLEAN NOT NULL DEFAULT TRUE
+  )`);
+  await pool.query('INSERT IGNORE INTO site_appearance (id) VALUES (1)');
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id INT PRIMARY KEY AUTO_INCREMENT,

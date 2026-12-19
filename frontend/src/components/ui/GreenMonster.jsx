@@ -77,7 +77,7 @@ function caretRelativeX(inputEl) {
 function computeFaceMove(inputEl, wrapEl) {
   const wrapRect = wrapEl.getBoundingClientRect();
   const inputRect = inputEl.getBoundingClientRect();
-  const relativeX = Math.min(caretRelativeX(inputEl), inputEl.clientWidth);
+  const relativeX = Math.max(0, Math.min(caretRelativeX(inputEl) - inputEl.scrollLeft, inputEl.clientWidth));
   const targetPage = { x: inputRect.left + relativeX, y: inputRect.top + inputRect.height / 2 };
 
   const eyeLAngle = angleBetween(anchorToPage(ANCHOR.eyeL, wrapRect), targetPage);
@@ -217,7 +217,7 @@ export default function GreenMonster({ wrapRef, emailInputRef, emailFocused, ema
       <path style={{ transform: `translate(${face.faceG.x}px, ${face.faceG.y}px) skewX(${face.faceG.skew}deg)`, transformOrigin: 'center top', transformBox: 'fill-box', ...styleT() }}
         fill={PALE} d="M134.5,46v35.5c0,21.815-15.446,39.5-34.5,39.5s-34.5-17.685-34.5-39.5V46" />
 
-      <path style={{ transform: `translate(${face.hair.x}px, 0) scaleY(${face.hair.scaleY})`, transformOrigin: 'center bottom', transformBox: 'fill-box', ...styleT() }}
+      <path className="yeti-hair" style={{ transform: `translate(${face.hair.x}px, 0) scaleY(${face.hair.scaleY})`, transformOrigin: 'center bottom', transformBox: 'fill-box', ...styleT() }}
         fill="#FFFFFF" stroke={DARK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
         d="M81.457,27.929 c1.755-4.084,5.51-8.262,11.253-11.77c0.979,2.565,1.883,5.14,2.712,7.723c3.162-4.265,8.626-8.27,16.272-11.235 c-0.737,3.293-1.588,6.573-2.554,9.837c4.857-2.116,11.049-3.64,18.428-4.156c-2.403,3.23-5.021,6.391-7.852,9.474" />
 
@@ -246,6 +246,24 @@ export default function GreenMonster({ wrapRef, emailInputRef, emailFocused, ema
 
       <path style={{ transform: `translate(${face.nose.x}px, ${face.nose.y}px) rotate(${face.nose.r}deg)`, transformOrigin: 'center center', transformBox: 'fill-box', ...styleT() }}
         d="M97.7 79.9h4.7c1.9 0 3 2.2 1.9 3.7l-2.3 3.3c-.9 1.3-2.9 1.3-3.8 0l-2.3-3.3c-1.3-1.6-.2-3.7 1.8-3.7z" fill={DARK} />
+
+      {/* The tuft leans against the gaze. Anchor the brim to the forehead instead,
+          using the same easing as the face and the tilt of the ears. */}
+      <g className="yeti-hat" aria-hidden="true" style={{
+        transformOrigin: '100px 44px',
+        transform: `translate(${face.faceG.x * 0.45}px, ${face.faceG.y * 0.5}px) rotate(${face.earR.y * 0.65}deg)`,
+        ...styleT(),
+      }}>
+        <g stroke={DARK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="#fff">
+          <path fill="#d93649" d="M50 46Q64 7 103 7Q142 5 157 38L143 32L150 46Z" />
+          <path d="M143 32L132 22" />
+          <path d="M51 38Q100 22 149 38C157 41 156 60 147 57Q100 42 53 57C44 60 43 41 51 38Z" />
+          <circle cx="158" cy="38" r="10" style={{
+            transform: `translate(${-face.faceG.x * 0.4}px, ${face.faceG.y * 0.4}px)`,
+            transition: `transform 1.1s ${EASE}`,
+          }} />
+        </g>
+      </g>
 
       <g clipPath="url(#armMask)">
         <g style={armStyle('l')}>

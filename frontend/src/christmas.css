@@ -1,0 +1,171 @@
+.account-menu {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  line-height: normal;
+}
+.appearance-setting {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+}
+:root[data-christmas] {
+  --brand: #126049;
+  --tile-total: #125442;
+  --tile-pending: #975d12;
+  --tile-overdue: #ae3046;
+  --tile-added: #186853;
+  --tile-closedWeek: #34745f;
+  --brand-deep: #084433;
+  --shadow-rgb: 25, 67, 51;
+}
+[data-christmas] .ant-layout-header,
+[data-christmas] .login-panel,
+[data-christmas] .password-page {
+  background-image: linear-gradient(110deg, #fffdf7, #fff, #f3f8f4) !important;
+  background-repeat: no-repeat !important;
+  background-position: center top !important;
+  background-size: cover !important;
+}
+[data-christmas] .password-page { position: relative; }
+.holiday-art { display: none; }
+[data-christmas] .holiday-art { display: block; }
+.holiday-ornaments {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 140px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.login-panel .holiday-ornaments {
+  left: auto;
+  right: 0;
+  width: 90px;
+  transform: none;
+}
+[data-christmas] .navigation-rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  align-self: flex-start;
+}
+[data-christmas] .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+[data-christmas] .ant-layout-sider-children > .ant-menu {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+[data-christmas] .winter-scene {
+  margin-top: auto;
+  width: 100%;
+  height: min(104px, 14dvh);
+  flex: none;
+  overflow: hidden;
+}
+[data-christmas] .ant-layout-sider-children > :first-child { flex-shrink: 0; }
+[data-christmas] .ant-menu-item-selected { box-shadow: inset 3px 0 #bb3747; }
+[data-christmas] .ant-layout-footer { color: #476258 !important; }
+[data-christmas] .ant-layout-footer::before,
+[data-christmas] .ant-layout-footer::after {
+  content: "✦";
+  margin-inline: 8px;
+  color: #b78229;
+}
+[data-christmas] :is(.ant-modal-content, .ant-modal-container, .ant-drawer-header, .ant-card-head) {
+  border-top: 1px solid #dbc99e;
+}
+[data-christmas] .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
+  background: linear-gradient(#197357, #105741) !important;
+  border-color: #105741 !important;
+}
+[data-christmas] .ant-btn-primary:not(.ant-btn-dangerous):hover { filter: brightness(1.1); }
+@media (max-width: 960px) {
+  [data-christmas] .ant-layout-header .holiday-ornaments { display: none; }
+}
+@media (max-height: 560px) {
+  [data-christmas] .password-page .holiday-ornaments { display: none; }
+}
+
+@media (max-width: 767px) {
+  .login-panel { box-sizing: border-box; min-height: 100dvh; }
+}
+.password-page > div { box-sizing: border-box; max-width: 100%; }
+.yeti-hat { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .yeti-hat, .yeti-hat circle { transition: none !important; }
+}
+[data-christmas] .yeti-hair { display: none; }
+[data-christmas] .yeti-hat { display: inline; pointer-events: none; }
+[data-christmas] .account-menu .ant-avatar { overflow: visible; }
+[data-christmas] .account-menu .ant-avatar::after {
+  content: "";
+  position: absolute;
+  width: 27px;
+  height: 15px;
+  left: -4px;
+  top: -10px;
+  transform: rotate(-13deg);
+  background: url('./santa-hat.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* One short response per interaction. No timers or continuous motion. */
+[data-christmas] .tree-lights { opacity: .65; }
+[data-christmas] .navigation-rail:is(:hover, :focus-within) .tree-lights { opacity: 1; }
+[data-christmas] .account-menu:is(:hover, :focus-visible, .ant-dropdown-open) .ant-avatar {
+  box-shadow: 0 0 0 3px #f7e6bb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-christmas] .bauble { animation: ornament-sway 950ms ease-in-out; }
+  [data-christmas] .bauble:nth-of-type(2) { animation-delay: 75ms; animation-duration: 1.15s; }
+  [data-christmas] .bauble:nth-of-type(3) { animation-delay: 145ms; }
+  [data-christmas] :is(.ant-layout-header:hover, .login-panel:focus-within, .password-page:focus-within) .bauble {
+    animation-name: ornament-nudge;
+  }
+  [data-christmas] .tree-star {
+    transform-origin: 36px 11px;
+    animation: star-glint 850ms ease-out;
+  }
+  [data-christmas] .flurry { animation: snow-settle 1.2s ease-out; }
+  [data-christmas] .tree-lights { transition: opacity 250ms; }
+  [data-christmas] .winter-scene:hover .tree-star { animation: star-glint 850ms ease-out reverse; fill: #eda31f; }
+  [data-christmas] .account-menu .ant-avatar::after {
+    transform-origin: 50% 85%;
+    transition: transform 320ms cubic-bezier(.2,.9,.35,1.5);
+  }
+  [data-christmas] .account-menu:is(:hover, :focus-visible, .ant-dropdown-open) .ant-avatar::after {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+  [data-christmas] .ant-layout-footer::before,
+  [data-christmas] .ant-layout-footer::after {
+    display: inline-block;
+    transition: transform 350ms;
+  }
+  [data-christmas] .ant-layout-footer:hover::before,
+  [data-christmas] .ant-layout-footer:hover::after { transform: rotate(90deg) scale(1.25); }
+}
+@keyframes ornament-sway {
+  from { transform: rotate(-10deg); }
+  35% { transform: rotate(7deg); }
+  66% { transform: rotate(-3deg); }
+}
+@keyframes ornament-nudge {
+  20% { transform: rotate(12deg); }
+  50% { transform: rotate(-7deg); }
+  78% { transform: rotate(3deg); }
+}
+@keyframes star-glint {
+  40% { transform: scale(1.35) rotate(14deg); fill: #ffba32; }
+}
+@keyframes snow-settle {
+  from { transform: translate(-4px,-10px); opacity: .1; }
+  60% { transform: translate(2px,-3px); }
+}

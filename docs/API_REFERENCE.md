@@ -1,7 +1,7 @@
 # API reference
 
 The production API is served from the same origin as the frontend under `/api`. Except for the
-health and public authentication lifecycle endpoints, send a JWT in:
+health, appearance read and public authentication lifecycle endpoints, send a JWT in:
 
 ```http
 Authorization: Bearer <token>
@@ -12,6 +12,12 @@ Successful JSON responses use the natural resource shape for the endpoint. Error
 ```json
 { "message": "Human-readable explanation" }
 ```
+
+## Appearance
+
+`GET /api/appearance` is public for sign-in and returns only `{"christmas":true}` or `{"christmas":false}`.
+`PUT /api/appearance` requires an admin JWT and accepts the same JSON shape. A missing or non-boolean value returns 400.
+A successful save returns the new value. Existing tabs pick it up on reload.
 
 ## Authentication
 

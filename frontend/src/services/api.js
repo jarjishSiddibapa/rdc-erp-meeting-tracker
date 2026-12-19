@@ -123,6 +123,11 @@ export function getApiLoadingSnapshot() {
   return activeRequestCount;
 }
 
+export const appearanceAPI = {
+  read: () => api.get('/appearance'),
+  save: christmas => api.put('/appearance', { christmas }),
+};
+
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
   me: () => api.get('/auth/me'),

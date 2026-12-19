@@ -1,3 +1,4 @@
+import { Ornaments } from '../components/ChristmasArt';
 import { useState, useRef } from 'react';
 import { Form, Input, Typography, Grid } from 'antd';
 import { MailOutlined, LockOutlined } from '@ant-design/icons';
@@ -7,7 +8,7 @@ import BrandButton from '../components/ui/BrandButton';
 import GreenMonster from '../components/ui/GreenMonster';
 
 const { Title, Text } = Typography;
-const BRAND = '#00B51A';
+const BRAND = 'var(--brand)';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
@@ -78,6 +79,7 @@ export default function Login() {
         }}
         className="login-panel"
       >
+        <Ornaments />
         {/* RDC Logo + app name — the application's identity comes first, above the mascot */}
         <div style={{ width: '100%', textAlign: 'center', marginBottom: 8, position: 'relative', zIndex: 1 }}>
           <img

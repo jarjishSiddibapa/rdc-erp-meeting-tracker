@@ -1,5 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { appearanceAPI } from './services/api';
+import './christmas.css';
 import { ConfigProvider } from 'antd';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import GlobalLoadingIndicator, { LoadingNotice } from './components/ui/LoadingNotice';
@@ -29,26 +31,46 @@ function PublicRoute({ children }) {
   return user ? <Navigate to="/" replace /> : children;
 }
 
-function AppRoutes() {
+function AppRoutes({ appearance }) {
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
         <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
-        <Route path="/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/*" element={<ProtectedRoute><Dashboard appearance={appearance} /></ProtectedRoute>} />
       </Routes>
     </Suspense>
   );
 }
 
 export default function App() {
+  const [christmas, setChristmas] = useState(null);
+  useEffect(() => {
+    appearanceAPI.read().then(({ data }) => setChristmas(data.christmas)).catch(() => {
+      // A settings outage must never prevent sign-in.
+      setChristmas(null);
+    });
+  }, []);
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-christmas', christmas === true);
+  }, [christmas]);
+
+  const primary = christmas ? '#126049' : BRAND;
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: BRAND,
-          colorInfo: BRAND,
+          colorPrimary: primary,
+          colorInfo: primary,
+          ...(christmas && {
+            colorBgLayout: '#f7f6ef',
+            colorPrimaryBg: '#e2f1e9',
+            colorPrimaryBgHover: '#cbe6da',
+            colorBorderSecondary: '#e6e4d8',
+            colorLink: primary,
+            colorLinkHover: '#287962',
+          }),
           borderRadius: 10,
           fontFamily: 'Aptos, "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif',
           controlHeight: 36,
@@ -58,15 +80,22 @@ export default function App() {
           motionDurationSlow: '0.2s',
         },
         components: {
-          Table: { fontSize: 13 },
-          Menu: { itemHeight: 40 },
+          Table: {
+            fontSize: 13,
+            ...(christmas && { headerBg: '#edf4ef', headerColor: '#214c40', rowHoverBg: '#fffaee' }),
+          },
+          Menu: { itemHeight: 40, ...(christmas && { itemSelectedBg: '#e2f1e9', itemSelectedColor: '#104c40' }) },
+          ...(christmas && {
+            Select: { optionSelectedBg: '#e2f1e9' },
+            Pagination: { itemActiveBg: '#e2f1e9' },
+          }),
         }
       }}
     >
       <GlobalLoadingIndicator />
       <AuthProvider>
         <BrowserRouter>
-          <AppRoutes />
+          <AppRoutes appearance={{ christmas, setChristmas }} />
         </BrowserRouter>
       </AuthProvider>
     </ConfigProvider>

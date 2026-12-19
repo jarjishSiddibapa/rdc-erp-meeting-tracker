@@ -94,6 +94,7 @@ app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/reset-password', authLimiter);
 
 app.use('/api/auth', authRoutes);
+app.use('/api/appearance', require('./routes/appearance'));
 app.use('/api/srs', srRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/csv-import', csvImportRoutes);

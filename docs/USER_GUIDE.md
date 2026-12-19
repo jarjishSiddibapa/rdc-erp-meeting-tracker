@@ -5,6 +5,21 @@ For the exhaustive capability inventory, see the [feature reference](FEATURES.md
 
 All screenshots use fictional demo records captured from the current production build.
 
+## Christmas theme
+
+As an admin, select your profile in the upper right, open **User settings**, and switch **Christmas theme** on or off.
+The change saves immediately for everyone. Refresh other open tabs to see it. The theme starts on and stays at the
+last saved setting across restarts, regardless of the date. Editors and viewers see the same design.
+
+Look for the little Santa hats on the sign-in yeti and your avatar. Turning the switch off restores the standard
+appearance. [Compare both looks in a standalone demo](explanations/christmas.html) without changing the site.
+
+[View the dashboard](images/christmas-dashboard.png) · [View the mobile sign-in page](images/christmas-login.png)
+
+[Step through the yeti’s sign-in poses](explanations/christmas-details.html). The brim tracks the forehead
+while you type. The ornaments sway on focus, the profile hat tips when the account menu opens, and
+the trees stay at the bottom of the sidebar. Turn on reduced motion in your device settings to quiet the seasonal effects.
+
 ## Recommended daily workflow
 
 1. Open **Dashboard** and review Pending Now, Overdue Now, and workload share.
