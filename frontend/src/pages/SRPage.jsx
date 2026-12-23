@@ -3,7 +3,7 @@ import {
   Table, Button, Tag, Input,
   message, Typography, Row, Col, Card, Statistic
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, FileExcelOutlined, ClearOutlined, SyncOutlined, HistoryOutlined } from '@ant-design/icons';
+import { SearchOutlined, PlusOutlined, ReloadOutlined, FileExcelOutlined, ClearOutlined, SyncOutlined, HistoryOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { manageEngineImportAPI, srAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -20,7 +20,7 @@ import { paginationConfig } from '../utils/pagination';
 import { PriorityBadge, PRIORITIES } from '../components/PriorityBadge';
 import { srLabel } from '../utils/srLabel';
 
-const BRAND = '#00B51A';
+import { ageColor, CLOSED_AGE_COLOR } from '../utils/ageColor';
 const MANAGEENGINE_MESSAGE_KEY = 'manageengine-sr-sync';
 
 const { Search } = Input;
@@ -37,8 +37,8 @@ const STATUS_VALUES = ['Open', 'In Progress', 'Pending', 'On Hold', 'Pending wit
 // Hex equivalents of STATUS_COLORS' tag hues, deep enough for white tile text to stay
 // readable — so each status tile visually matches that status's Tag color in the table below.
 const STATUS_TILE_COLORS = {
-  'Open': '#1677ff', 'In Progress': '#fa8c16', 'Pending': '#ad8b00',
-  'On Hold': '#722ed1', 'Pending with User': '#c41d7f', 'Closed': '#0e9f6e',
+  'Open': '#0958d9', 'In Progress': '#ad4e00', 'Pending': '#7c6200',
+  'On Hold': '#722ed1', 'Pending with User': '#c41d7f', 'Closed': '#08795a',
 };
 const STATUS_STAT_KEY = {
   'Open': 'open', 'In Progress': 'in_progress', 'Pending': 'pending',
@@ -54,14 +54,10 @@ function fmtCreated(row) {
 
 function PendingSinceCell({ days, isClosed }) {
   if (days === null || days === undefined) return <Text type="secondary">—</Text>;
-  let color = '#52c41a';          // green  < 15 days
-  if (days > 60) color = '#ff4d4f';      // red    > 60
-  else if (days > 30) color = '#fa8c16'; // orange > 30
-  else if (days > 14) color = '#faad14'; // yellow > 14
   return (
     <span style={{
       fontWeight: 600, fontSize: 13,
-      color: isClosed ? '#9ca3af' : color,
+      color: isClosed ? CLOSED_AGE_COLOR : ageColor(days),
     }}>
       {days}d
     </span>
@@ -525,7 +521,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
         <Reveal>
           <Row gutter={[10, 10]} className="stat-tiles" style={{ marginBottom: 14 }}>
             {[
-              { label: 'Total', value: stats.total, color: BRAND, kind: 'status', statusValue: '' },
+              { label: 'Total', value: stats.total, color: 'var(--tile-total, #047a15)', kind: 'status', statusValue: '' },
               ...STATUS_VALUES.map(s => ({ label: s, value: stats[STATUS_STAT_KEY[s]], color: STATUS_TILE_COLORS[s], kind: 'status', statusValue: s })),
               { label: 'Overdue', value: stats.overdue, color: '#cf1322', kind: 'overdue' },
             ].map(s => {
@@ -559,7 +555,7 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
             })}
           </Row>
           {excludeClosed && !filters.status && !filters.overdue && !filters.includeClosed && stats.closed > 0 && (
-            <div style={{ margin: '-6px 0 10px', fontSize: 12, color: '#8c8c8c' }}>
+            <div style={{ margin: '-6px 0 10px', fontSize: 12, color: '#5f6660' }}>
               Showing active {isDigitization ? 'projects' : 'SRs'} only. Click Total to include the {stats.closed} closed.
             </div>
           )}
@@ -573,6 +569,8 @@ export default function SRPage({ category, excludeClosed = false, initialSearch 
             <Search
               placeholder={`Search Sr No, ${isDigitization ? 'project name' : 'description'}, pending with...`}
               title="Searches by itself after 5 letters; press Enter to search sooner"
+              aria-label={`Search ${isDigitization ? 'projects' : 'service requests'}`}
+              enterButton={<Button icon={<SearchOutlined />} aria-label="Search" />}
               allowClear
               value={searchText}
               onSearch={v => setFilters(f => ({ ...f, search: v.trim() }))}

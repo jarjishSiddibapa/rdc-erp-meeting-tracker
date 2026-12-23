@@ -74,17 +74,17 @@ export function FilterBar({ facets, value, onChange, extra }) {
         />
       )}
       <Select
-        allowClear placeholder="Internal / External" style={{ width: 160 }} value={value.scope}
+        allowClear aria-label="Filter by internal or external" placeholder="Internal / External" style={{ width: 160 }} value={value.scope}
         options={[{ value: 'Internal', label: 'Internal' }, { value: 'External', label: 'External' }]}
         onChange={scope => set({ scope: scope || null })}
       />
       <Select
-        mode="multiple" allowClear maxTagCount="responsive" placeholder="All technicians" style={{ minWidth: 200, maxWidth: 320 }}
+        mode="multiple" allowClear maxTagCount="responsive" aria-label="Filter by technician" placeholder="All technicians" style={{ minWidth: 200, maxWidth: 320 }}
         value={value.technicians} onChange={technicians => set({ technicians })}
         options={(facets?.technicians || []).map(t => ({ value: t.name, label: t.name }))}
       />
       <Select
-        mode="multiple" allowClear maxTagCount="responsive" placeholder="All types" style={{ minWidth: 180, maxWidth: 300 }}
+        mode="multiple" allowClear maxTagCount="responsive" aria-label="Filter by type" placeholder="All types" style={{ minWidth: 180, maxWidth: 300 }}
         value={value.types} onChange={types => set({ types })}
         options={(facets?.types || []).map(t => ({ value: t, label: t }))}
       />
@@ -229,11 +229,11 @@ export function TrendChart({
             {[0, 0.5, 1].map(f => (
               <g key={f}>
                 <line x1={L} x2={W - R} y1={T + innerH * (1 - f)} y2={T + innerH * (1 - f)} stroke="#eef0ef" />
-                <text x={L - 6} y={T + innerH * (1 - f) + 4} textAnchor="end" fontSize="11" fill="#8c8c8c">{Math.round(maxDays * f * 10) / 10}</text>
+                <text x={L - 6} y={T + innerH * (1 - f) + 4} textAnchor="end" fontSize="11" fill="#666">{Math.round(maxDays * f * 10) / 10}</text>
               </g>
             ))}
-            <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>{yLabel}</text>
-            {xLabel && <text x={L + innerW / 2} y={H - 2} fontSize="11" fill="#8c8c8c" textAnchor="middle">{xLabel}</text>}
+            <text x={12} y={T + innerH / 2} fontSize="11" fill="#666" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>{yLabel}</text>
+            {xLabel && <text x={L + innerW / 2} y={H - 2} fontSize="11" fill="#666" textAnchor="middle">{xLabel}</text>}
             {data.map((d, i) => {
               const top = yDays(d.avg_minutes / 1440);
               const on = active === i;
@@ -257,7 +257,7 @@ export function TrendChart({
                   {(i % labelEvery === 0 || on) && (
                     <>
                       <text x={x(i)} y={H - extra - 24} textAnchor="middle" fontSize="11" fontWeight={on ? 700 : 400} fill="#595959">{monthLabel(d.key)}</text>
-                      <text x={x(i)} y={H - extra - 10} textAnchor="middle" fontSize="10" fill="#8c8c8c">{count(d)} {nounOf(d)}</text>
+                      <text x={x(i)} y={H - extra - 10} textAnchor="middle" fontSize="10" fill="#666">{count(d)} {nounOf(d)}</text>
                     </>
                   )}
                 </g>

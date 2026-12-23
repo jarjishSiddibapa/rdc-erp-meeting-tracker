@@ -6,7 +6,7 @@ export default function TableSearch({ value, onChange, placeholder = 'Search...'
   return (
     <Input
       allowClear prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
-      placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)}
+      aria-label={placeholder.replace(/\.+$/, '')} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)}
       style={{ width, maxWidth: '100%', ...style }}
     />
   );

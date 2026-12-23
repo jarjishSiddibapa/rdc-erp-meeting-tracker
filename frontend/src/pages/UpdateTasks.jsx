@@ -201,9 +201,9 @@ function UpdateTaskData() {
       ) : (
         <Card>
           <ResultSummary result={result} reset={reset} tiles={[
-            { label: 'New', value: result.imported, color: '#52c41a' },
-            { label: 'Updated', value: result.updated, color: BRAND },
-            { label: 'Skipped', value: result.skipped, color: '#faad14' },
+            { label: 'New', value: result.imported, color: '#237804' },
+            { label: 'Updated', value: result.updated, color: '#047d16' },
+            { label: 'Skipped', value: result.skipped, color: '#ad6800' },
             { label: 'Errors', value: result.errors?.length || 0, color: '#ff4d4f' },
           ]} />
         </Card>
@@ -520,13 +520,13 @@ function UploadDeloittePdf() {
             <Row gutter={[16, 16]} style={{ textAlign: 'center' }}>
               {[
                 { label: 'SRs Created', value: result.srs_created, color: '#722ed1' },
-                { label: 'Comments Added', value: result.comments_added, color: '#52c41a' },
-                { label: 'ECD Updated', value: result.ecd_updated, color: BRAND },
-                { label: 'ECD Cleared', value: result.ecd_cleared, color: '#fa8c16' },
-                { label: 'Status Updated', value: result.status_updated, color: '#1677ff' },
+                { label: 'Comments Added', value: result.comments_added, color: '#237804' },
+                { label: 'ECD Updated', value: result.ecd_updated, color: '#047d16' },
+                { label: 'ECD Cleared', value: result.ecd_cleared, color: '#ad4e00' },
+                { label: 'Status Updated', value: result.status_updated, color: '#0958d9' },
                 { label: 'Assigned To Updated', value: result.assigned_to_updated, color: '#13c2c2' },
                 { label: 'Pending With Updated', value: result.pending_with_updated, color: '#eb2f96' },
-                { label: 'Skipped (Closed)', value: result.skipped_closed, color: '#faad14' },
+                { label: 'Skipped (Closed)', value: result.skipped_closed, color: '#ad6800' },
                 { label: 'Skipped (Conflicts)', value: result.skipped_conflicts, color: '#cf1322' },
               ].map(t => (
                 <Col xs={12} sm={8} key={t.label}>
@@ -769,7 +769,7 @@ function UpdateFromManageEngine() {
         extra={syncStatus && (
           <Space>
             <Text type="secondary">ManageEngine sync</Text>
-            <Switch checked={syncStatus.switch_on} loading={switchSaving} onChange={handleSwitchChange} checkedChildren="On" unCheckedChildren="Off" />
+            <Switch aria-label="Automatic ManageEngine sync" checked={syncStatus.switch_on} loading={switchSaving} onChange={handleSwitchChange} checkedChildren="On" unCheckedChildren="Off" />
             {syncStatus.switch_on && (
               <MorphButton
                 icon={<SyncOutlined />} label={syncStatus.running ? 'Sync running' : 'Sync now'} busyLabel="Syncing" doneLabel="Synced"
@@ -845,6 +845,7 @@ function UpdateFromManageEngine() {
               <Text strong>Assigned To (Technician)</Text>
               <Select
                 style={{ width: '100%', marginTop: 6 }}
+                aria-label="Technician this export belongs to"
                 placeholder="Select the technician this export belongs to"
                 value={assignedTo || undefined}
                 onChange={setAssignedTo}
@@ -925,7 +926,7 @@ function UpdateFromManageEngine() {
           >
             <Row gutter={[16, 16]} style={{ textAlign: 'center' }}>
               {[
-                { label: 'SRs Closed', value: result.closed, color: BRAND },
+                { label: 'SRs Closed', value: result.closed, color: '#047d16' },
               ].map(t => (
                 <Col xs={24} key={t.label}>
                   <Card size="small">
@@ -1185,7 +1186,7 @@ function AutoReminderSettings({ api, title }) {
       {settings && (
         <Space direction="vertical" size={14} style={{ width: '100%' }}>
           <Space align="center" size={12}>
-            <Switch checked={!!settings.enabled} onChange={v => setSettings({ ...settings, enabled: v })} />
+            <Switch aria-label="Send automatically every week" checked={!!settings.enabled} onChange={v => setSettings({ ...settings, enabled: v })} />
             <Text>{settings.enabled ? 'Reminders are sent automatically every week' : 'Automatic sending is off - use the manual send below'}</Text>
           </Space>
 

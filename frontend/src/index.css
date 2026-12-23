@@ -205,3 +205,49 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* In-table values that open their history: they read as text and behave as buttons. */
+.cell-trigger {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.cell-trigger:focus-visible,
+.sidebar-toggle:focus-visible,
+.ant-table-row:focus-visible { outline: 2px solid var(--brand-deep); outline-offset: 2px; }
+
+.header-title { display: block; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+
+/* Keyboard users can jump past the menu; invisible until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 3000;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: #035c10;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: none; }
+#main-content:focus { outline: none; }
+
+/* Ant Design's preset tag text is too pale on its own tint.
+   The extra body and [class] outrank the library's generated rules without !important. */
+body .ant-tag.ant-tag-green[class][class], body .ant-tag.ant-tag-success[class][class] { color: #237804; }
+body .ant-tag.ant-tag-gold[class][class] { color: #874d00; }
+body .ant-tag.ant-tag-orange[class][class] { color: #ad4e00; }
+body .ant-tag.ant-tag-cyan[class][class] { color: #006d75; }
+body .ant-typography.ant-typography-success[class][class] { color: #237804; }
+body .ant-typography.ant-typography-warning[class][class] { color: #874d00; }

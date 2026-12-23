@@ -98,11 +98,11 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
         {[...new Set([0, Math.round(maxCount / 2), maxCount])].map(v => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#eef0ef" />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#8c8c8c">{v}</text>
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#666">{v}</text>
           </g>
         ))}
-        <text x={12} y={T + innerH / 2} fontSize="11" fill="#8c8c8c" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>SR count</text>
-        <text x={L + innerW / 2} y={H - 4} fontSize="11" fill="#8c8c8c" textAnchor="middle">Count of date revisions</text>
+        <text x={12} y={T + innerH / 2} fontSize="11" fill="#666" textAnchor="middle" transform={`rotate(-90 12 ${T + innerH / 2})`}>SR count</text>
+        <text x={L + innerW / 2} y={H - 4} fontSize="11" fill="#666" textAnchor="middle">Count of date revisions</text>
         {buckets.map((b, i) => {
           const top = y(b.count);
           const on = active === i;
@@ -129,7 +129,7 @@ export default function EcdChangesChart({ rows, selected, onSelect, svgRef }) {
                   stroke={chosen ? '#111827' : 'none'} strokeWidth={chosen ? 1.5 : 0}
                 />
               )}
-              <text x={x(i)} y={b.count > 0 ? top - 5 : T + innerH - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill={b.count > 0 ? '#262626' : '#bfbfbf'}>{b.count}</text>
+              <text x={x(i)} y={b.count > 0 ? top - 5 : T + innerH - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill={b.count > 0 ? '#262626' : '#6b6b6b'}>{b.count}</text>
               {(i % labelEvery === 0 || on || chosen) && (
                 <text x={x(i)} y={H - 24} textAnchor="middle" fontSize="11" fontWeight={on || chosen ? 700 : 400} fill="#595959">{b.changes}</text>
               )}

@@ -170,7 +170,7 @@ function FilterBar({ people, value, onChange }) {
         <RangePicker format="DD-MMM-YYYY" allowClear value={value.range} onChange={range => set({ range })} disabledDate={d => d.isAfter(dayjs(), 'day')} />
       )}
       <Select
-        mode="multiple" allowClear maxTagCount="responsive" placeholder="Everyone" style={{ minWidth: 200, maxWidth: 340 }}
+        mode="multiple" allowClear maxTagCount="responsive" aria-label="Filter by person" placeholder="Everyone" style={{ minWidth: 200, maxWidth: 340 }}
         value={value.technicians} onChange={technicians => set({ technicians })}
         options={people.map(name => ({ value: name, label: name }))}
       />

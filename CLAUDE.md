@@ -223,6 +223,16 @@ Focused backend tests exist, but verification also means exercising the real run
 
 Chronological, most-recent-relevant-first, for context on *why* rather than just *what*:
 
+- **Accessibility pass and dependency updates (Dec 2026)** - read `DESIGN.md` before changing UI. Rules: text is 4.5:1
+  in both themes; the logo green `#00B51A` is decoration only, anything carrying text uses `#047d16` (`colorPrimary`);
+  clickable values are real buttons (`.cell-trigger`), clickable rows use `openableRow()` (`utils/tableTools.js`);
+  icon-only and placeholder-only controls have `aria-label`; one `h1` (header title), skip link, labelled `nav`,
+  per-screen `document.title`. Waiting-time colours live in `utils/ageColor.js`. Ant Design's pale preset tag and
+  success/warning text colours are overridden at the end of `index.css` (the doubled `[class]` is needed to outrank the
+  library; antd upgrades should be checked against it). `nodemailer` is on 10.x (Node 20+, already required by
+  `build.bat`). Open: `xlsx` 0.18.5 has two high advisories with no fix on npm (fixed builds are only on SheetJS's own
+  CDN); exposure is an admin opening a crafted workbook. Review by March 2027.
+
 - **Reminder CC and priority hover (Dec 2026)** - every SR reminder email (pending-with and workload, manual or weekly
   automatic) is always copied to `ksbhoon@rdc.in` and `suresh.kumar@rdc.in`. The list lives in `utils/reminderCc.js`
   (`REMINDER_CC`, `reminderCc(to)`) and is applied in `services/mailer.js`; a person who is already on the To line is

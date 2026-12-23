@@ -22,11 +22,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // A palette anchored in the brand green rather than an unrelated rainbow. One warm
 // accent reserved for "needs attention" tiles, everything else a shade of brand green.
 const PALETTE = {
-  total: 'var(--tile-total, #00B51A)',
-  pending: 'var(--tile-pending, #c2760c)',
+  total: 'var(--tile-total, #047a15)',
+  pending: 'var(--tile-pending, #975d12)',
   overdue: 'var(--tile-overdue, #cf1322)',
-  added: 'var(--tile-added, #048a17)',
-  closedWeek: 'var(--tile-closedWeek, #3ecf5c)',
+  added: 'var(--tile-added, #036b12)',
+  closedWeek: 'var(--tile-closedWeek, #237804)',
 };
 
 function StatCard({ title, value, icon, color, formula }) {
@@ -91,7 +91,7 @@ function ComparisonStrip({ periods, sr }) {
         <Text type="secondary">→</Text>
         <span style={{ whiteSpace: 'nowrap' }}>
           <Text type="secondary" style={{ fontSize: 11 }}>{currentLabel}</Text>{' '}
-          <Text strong style={{ fontSize: 17, color: BRAND }}>{Number(current) || 0}</Text>
+          <Text strong style={{ fontSize: 17, color: '#047d16' }}>{Number(current) || 0}</Text>
         </span>
       </Space>
     </div>
@@ -249,7 +249,7 @@ export default function DashboardHome({ onNavigateToSR }) {
   return (
     <div style={{ width: '100%' }}>
         <Reveal>
-          <SectionHeader icon={<DatabaseOutlined style={{ color: BRAND }} />} title="Service Requests" color={BRAND} />
+          <SectionHeader icon={<DatabaseOutlined style={{ color: BRAND }} />} title="Service Requests" color="#047d16" />
         </Reveal>
 
         <RevealGroup>

@@ -75,9 +75,9 @@ export default function PendingWithCell({ srId, value }) {
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <Text style={{ cursor: 'pointer', borderBottom: '1px dotted currentColor' }}>
-        {displayNames(value)}
-      </Text>
+      <button type="button" className="cell-trigger" aria-expanded={open} aria-label={`Pending with ${displayNames(value)}. Show history`}>
+        <Text style={{ borderBottom: '1px dotted currentColor' }}>{displayNames(value)}</Text>
+      </button>
     </Popover>
   );
 }

@@ -1,6 +1,6 @@
 import { Button } from 'antd';
 
-const BRAND = '#00B51A';
+const BRAND = '#047d16'; // deep brand green: white text on it passes 4.5:1
 
 // A focused Ant Design button using the company color. Keeping it native avoids wrapper
 // transforms around popovers/forms and gives immediate keyboard, pointer and loading states.

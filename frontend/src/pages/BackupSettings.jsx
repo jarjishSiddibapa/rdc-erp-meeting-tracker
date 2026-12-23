@@ -156,7 +156,7 @@ export default function BackupSettings() {
         <Space>
           {row.status === 'success' && (
             <Tooltip title="Download">
-              <Button size="small" icon={<DownloadOutlined />} onClick={() => handleDownload(row.filename)} />
+              <Button size="small" icon={<DownloadOutlined />} aria-label={`Download ${row.filename}`} title="Download" onClick={() => handleDownload(row.filename)} />
             </Tooltip>
           )}
           <HoldButton
@@ -181,6 +181,7 @@ export default function BackupSettings() {
                   <Space direction="vertical" size={20} style={{ width: '100%' }}>
                     <Space align="center" size={16}>
                       <Switch
+                        aria-label="Automatic daily backup"
                         checked={!!settings.enabled}
                         onChange={v => setSettings({ ...settings, enabled: v })}
                       />
@@ -190,6 +191,7 @@ export default function BackupSettings() {
                     <Space align="center" size={16} wrap>
                       <Text>Run every day at</Text>
                       <TimePicker
+                        aria-label="Backup time"
                         value={dayjs().hour(settings.hour).minute(settings.minute)}
                         format="hh:mm A"
                         use12Hours
@@ -201,6 +203,7 @@ export default function BackupSettings() {
                     <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 16, width: '100%' }}>
                       <Space align="center" size={16}>
                         <Switch
+                          aria-label="Email each backup automatically"
                           checked={!!settings.email_enabled}
                           onChange={v => setSettings({ ...settings, email_enabled: v })}
                         />
@@ -212,6 +215,7 @@ export default function BackupSettings() {
                       <div style={{ marginTop: 12 }}>
                         <Input
                           prefix={<MailOutlined style={{ color: '#bfbfbf' }} />}
+                          aria-label="Backup email recipients"
                           placeholder="e.g. admin@rdc.in, jarjish@rdc.in"
                           value={settings.email_recipients || ''}
                           onChange={e => setSettings({ ...settings, email_recipients: e.target.value })}

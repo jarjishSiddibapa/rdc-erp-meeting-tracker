@@ -70,7 +70,7 @@ export default function Login() {
       )}
 
       {/* Right panel: solid, stable and immediately interactive. */}
-      <div
+      <main
         style={{
           width: isMobile ? '100%' : 'clamp(380px, 28vw, 480px)', flexShrink: 0, position: 'relative', overflow: 'visible',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -96,7 +96,7 @@ export default function Login() {
             background: BRAND, color: '#fff', fontSize: 20, fontWeight: 800,
             alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px',
           }}>RDC</div>
-          <Title level={4} style={{ margin: 0, color: '#047d16' }}>
+          <Title level={1} style={{ margin: 0, color: '#047d16', fontSize: 20 }}>
             RDC Digitization Review
           </Title>
         </div>
@@ -188,7 +188,7 @@ export default function Login() {
             </Form.Item>
 
             <div style={{ textAlign: 'right', marginBottom: 20 }}>
-              <Link to="/forgot-password" style={{ fontSize: 12, color: BRAND }}>Forgot password?</Link>
+              <Link to="/forgot-password" style={{ fontSize: 12, color: '#047d16' }}>Forgot password?</Link>
             </div>
 
             <BrandButton htmlType="submit" block loading={loading} style={{ fontSize: 15 }}>
@@ -207,7 +207,7 @@ export default function Login() {
         <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 4, position: 'relative', zIndex: 1 }}>
           updated & maintained by Jarjish :)
         </Text>
-      </div>
+      </main>
     </div>
   );
 }

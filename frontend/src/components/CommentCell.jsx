@@ -71,15 +71,15 @@ export default function CommentCell({ srId, lastComment, lastCommentAt }) {
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <div style={{ cursor: 'pointer' }}>
+      <button type="button" className="cell-trigger" aria-expanded={open}>
         <span style={{
           borderBottom: '1px dotted currentColor',
           display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
         }}>
           {lastComment}
         </span>
-        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{fmtDT(lastCommentAt)}</div>
-      </div>
+        <span style={{ display: 'block', fontSize: 11, color: '#6b7280', marginTop: 2 }}>{fmtDT(lastCommentAt)}</span>
+      </button>
     </Popover>
   );
 }

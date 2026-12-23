@@ -31,7 +31,7 @@ export default function ResetPassword() {
   }
 
   const shell = (children) => (
-    <div className="password-page" style={{
+    <main className="password-page" style={{
       display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center',
       fontFamily: 'Segoe UI, sans-serif', border: `10px solid ${BRAND}`, boxSizing: 'border-box',
       background: '#f6faf7',
@@ -43,7 +43,7 @@ export default function ResetPassword() {
       }}>
         {children}
       </div>
-    </div>
+    </main>
   );
 
   if (!token) {
@@ -52,7 +52,7 @@ export default function ResetPassword() {
         status="warning"
         title="Missing reset link"
         subTitle="This page needs a valid reset link from your email."
-        extra={<Link to="/forgot-password"><Button type="primary" style={{ background: BRAND, borderColor: BRAND }}>Request a new link</Button></Link>}
+        extra={<Link to="/forgot-password"><Button type="primary">Request a new link</Button></Link>}
       />
     );
   }
@@ -69,7 +69,7 @@ export default function ResetPassword() {
 
   return shell(
     <>
-      <Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>Reset Password</Title>
+      <Title level={1} style={{ marginTop: 0, marginBottom: 4, fontSize: 20 }}>Reset Password</Title>
       <Text type="secondary" style={{ fontSize: 13 }}>Choose a new password for your account.</Text>
 
       <div style={{ marginTop: 24 }}>
@@ -100,7 +100,7 @@ export default function ResetPassword() {
           </Form.Item>
           <Button
             type="primary" htmlType="submit" block size="large" loading={loading}
-            style={{ background: BRAND, borderColor: BRAND, fontWeight: 600, height: 46 }}
+            style={{ fontWeight: 600, height: 46 }}
           >
             Reset Password
           </Button>

@@ -15,7 +15,7 @@ import { exportWorkbook } from '../utils/resolutionExport';
 import { excelDateTime, excelMonth } from '../utils/sheetTools';
 import { paginationConfig } from '../utils/pagination';
 import TableSearch from '../components/ui/TableSearch';
-import { matchesSearch } from '../utils/tableTools';
+import { matchesSearch, openableRow } from '../utils/tableTools';
 
 const { Text, Paragraph } = Typography;
 
@@ -86,7 +86,7 @@ function TechnicianDrawer({ name, filters, onClose, openSR }) {
               <Table
                 rowKey="key" size="small" pagination={false} columns={typeColumns(maxTypeAvg)} dataSource={data.types}
                 scroll={{ x: 'max-content' }}
-                onRow={row => ({ onClick: () => setDrill({ title: `${row.key} (${name})`, predicate: byDimension('type', row.key) }), style: { cursor: 'pointer' } })}
+                onRow={row => openableRow(() => setDrill({ title: `${row.key} (${name})`, predicate: byDimension('type', row.key) }))}
               />
             </Panel>
           )}
@@ -295,7 +295,7 @@ export default function AssignedToAnalytics() {
               <Table
                 rowKey="key" size="small" columns={typeColumns(maxTypeAvg)} dataSource={data.types}
                 scroll={{ x: 'max-content' }} pagination={paginationConfig('types', { defaultPageSize: 10 })}
-                onRow={row => ({ onClick: () => setDrill({ title: row.key, predicate: byDimension('type', row.key) }), style: { cursor: 'pointer' } })}
+                onRow={row => openableRow(() => setDrill({ title: row.key, predicate: byDimension('type', row.key) }))}
               />
             </Panel>
           </div>

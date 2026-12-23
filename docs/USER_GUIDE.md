@@ -20,6 +20,12 @@ appearance. [Compare both looks in a standalone demo](explanations/christmas.htm
 while you type. The ornaments sway on focus, the profile hat tips when the account menu opens, and
 the trees stay at the bottom of the sidebar. Turn on reduced motion in your device settings to quiet the seasonal effects.
 
+## Using the keyboard
+
+Press **Tab** to move through the screen. The first press offers **Skip to content**, which jumps past the menu.
+On the SR list, **Enter** on an expected closure date, a Pending With name or a comment opens its history, and
+**Esc** closes it.
+
 ## Recommended daily workflow
 
 1. Open **Dashboard** and review Pending Now, Overdue Now, and workload share.

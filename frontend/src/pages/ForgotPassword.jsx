@@ -27,7 +27,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="password-page" style={{
+    <main className="password-page" style={{
       display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center',
       fontFamily: 'Segoe UI, sans-serif', border: `10px solid ${BRAND}`, boxSizing: 'border-box',
       background: '#f6faf7',
@@ -37,7 +37,7 @@ export default function ForgotPassword() {
         width: 420, background: '#fff', borderRadius: 16, padding: '40px 36px',
         boxShadow: '0 12px 40px rgba(0,0,0,0.08)',
       }}>
-        <Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>Forgot Password</Title>
+        <Title level={1} style={{ marginTop: 0, marginBottom: 4, fontSize: 20 }}>Forgot Password</Title>
         <Text type="secondary" style={{ fontSize: 13 }}>
           Enter the email address on your account and we'll send you a link to reset your password.
         </Text>
@@ -63,7 +63,7 @@ export default function ForgotPassword() {
               </Form.Item>
               <Button
                 type="primary" htmlType="submit" block size="large" loading={loading}
-                style={{ background: BRAND, borderColor: BRAND, fontWeight: 600, height: 46 }}
+                style={{ fontWeight: 600, height: 46 }}
               >
                 Send Reset Link
               </Button>
@@ -72,11 +72,11 @@ export default function ForgotPassword() {
         </div>
 
         <div style={{ marginTop: 24, textAlign: 'center' }}>
-          <Link to="/login" style={{ fontSize: 13, color: BRAND }}>
+          <Link to="/login" style={{ fontSize: 13, color: '#047d16' }}>
             <ArrowLeftOutlined /> Back to Sign In
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

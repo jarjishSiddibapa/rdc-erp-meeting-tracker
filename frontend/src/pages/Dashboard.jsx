@@ -147,6 +147,11 @@ export default function Dashboard({ appearance }) {
       label: key ? <span onPointerEnter={() => preloadPage(key)}>{label}</span> : label,
     }));
 
+  useEffect(() => {
+    document.title = `${TITLES[activeKey] || 'Home'} · RDC Digitization Review`;
+    return () => { document.title = 'RDC Digitization Review'; };
+  }, [activeKey]);
+
   const userMenu = {
     items: [
       ...(isAdmin ? [{ key: 'settings', icon: <SettingOutlined />, label: 'User settings' }] : []),
@@ -183,6 +188,7 @@ export default function Dashboard({ appearance }) {
 
   return (
     <Layout style={{ minHeight: '100dvh' }}>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       {isMobile && !collapsed && (
         <div
           onClick={() => setCollapsed(true)}
@@ -250,12 +256,14 @@ export default function Dashboard({ appearance }) {
           )}
         </div>
 
-        <Menu
-          mode="inline" selectedKeys={[activeKey]}
-          onClick={selectMenu}
-          items={menuItems}
-          style={{ border: 'none', marginTop: 4 }}
-        />
+        <nav aria-label="Main">
+          <Menu
+            mode="inline" selectedKeys={[activeKey]}
+            onClick={selectMenu}
+            items={menuItems}
+            style={{ border: 'none', marginTop: 4 }}
+          />
+        </nav>
         <WinterScene key={activeKey} />
       </Sider>
       </div>
@@ -269,20 +277,24 @@ export default function Dashboard({ appearance }) {
         }}>
           <Space size={{ xs: 8, sm: 16 }}>
             <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-              <div
+              <button
+                type="button"
                 className="sidebar-toggle"
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-expanded={!collapsed}
                 onClick={() => setCollapsed(c => !c)}
                 style={{
+                  border: 'none', padding: 0,
                   width: 36, height: 36, borderRadius: 8, display: 'flex',
                   alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
                   color: token.colorText, background: token.colorFillTertiary, flexShrink: 0,
                 }}
               >
                 {collapsed ? <MenuUnfoldOutlined style={{ fontSize: 16 }} /> : <MenuFoldOutlined style={{ fontSize: 16 }} />}
-              </div>
+              </button>
             </Tooltip>
             <span key={activeKey} style={{ display: 'inline-block', lineHeight: 1.2 }}>
-              <Text strong style={{ fontSize: 15, whiteSpace: 'nowrap', display: 'block' }}>{TITLES[activeKey] || ''}</Text>
+              <h1 className="header-title">{TITLES[activeKey] || ''}</h1>
               <DrawnRule />
             </span>
           </Space>
@@ -301,7 +313,7 @@ export default function Dashboard({ appearance }) {
           </Space>
         </Header>
 
-        <Content
+        <Content id="main-content" tabIndex={-1}
           style={{
             position: 'relative', padding: isMobile ? 12 : 20, background: token.colorBgLayout,
             overflowY: 'auto', overflowX: 'hidden', width: '100%',

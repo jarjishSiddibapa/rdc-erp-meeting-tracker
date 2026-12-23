@@ -81,12 +81,11 @@ export default function ClosureDateCell({ srId, field, value, warnOverdue, statu
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <Text
-        type={overdue ? 'danger' : undefined}
-        style={{ cursor: 'pointer', borderBottom: '1px dotted currentColor' }}
-      >
-        {fmt(value)}
-      </Text>
+      <button type="button" className="cell-trigger" aria-expanded={open} aria-label={`${label} ${fmt(value)}${overdue ? ', overdue' : ''}. Show history`}>
+        <Text type={overdue ? 'danger' : undefined} style={{ borderBottom: '1px dotted currentColor' }}>
+          {fmt(value)}
+        </Text>
+      </button>
     </Popover>
   );
 }

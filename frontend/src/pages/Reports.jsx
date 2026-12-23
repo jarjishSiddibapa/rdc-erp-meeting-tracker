@@ -183,7 +183,7 @@ function AssignedToEcdReport() {
     <div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16, alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ color: '#8c8c8c', fontSize: 12 }}>SRs raised:</span>
+          <span style={{ color: '#5f6660', fontSize: 12 }}>SRs raised:</span>
           <Segmented
             options={PRESETS} value={preset}
             onChange={p => { setPreset(p); if (p !== 'custom') setRange(null); }}
@@ -195,7 +195,7 @@ function AssignedToEcdReport() {
             />
           )}
           <Select
-            mode="multiple" allowClear maxTagCount="responsive" placeholder="All statuses" style={{ minWidth: 180, maxWidth: 320 }}
+            mode="multiple" allowClear maxTagCount="responsive" aria-label="Filter by status" placeholder="All statuses" style={{ minWidth: 180, maxWidth: 320 }}
             value={statuses} onChange={setStatuses}
             options={Object.keys(STATUS_COLORS).map(s => ({ value: s, label: s }))}
           />

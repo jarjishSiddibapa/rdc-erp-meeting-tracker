@@ -15,6 +15,16 @@ export function matchesSearch(query, ...values) {
   return words.every(w => haystack.includes(w));
 }
 
+// onRow props for a row that opens something: clickable, focusable, and opened by Enter or Space.
+export const openableRow = open => ({
+  tabIndex: 0,
+  style: { cursor: 'pointer' },
+  onClick: open,
+  onKeyDown: e => {
+    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); }
+  },
+});
+
 // antd column `filters` built from the distinct values actually present in the data.
 export function filtersFrom(rows, key, label = v => v) {
   return [...new Set(rows.map(r => r[key]).filter(v => v !== null && v !== undefined && v !== ''))]

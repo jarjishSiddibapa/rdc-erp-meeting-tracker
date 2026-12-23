@@ -256,7 +256,7 @@ export default function UserManagement() {
     {
       title: 'Actions', render: (_, row) => (
         <Tooltip title="Edit">
-          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(row)} />
+          <Button size="small" icon={<EditOutlined />} aria-label={`Edit ${row.full_name}`} title="Edit user" onClick={() => openEdit(row)} />
         </Tooltip>
       )
     }
@@ -284,11 +284,11 @@ export default function UserManagement() {
         <Space wrap size={[10, 8]} style={{ marginBottom: 12 }}>
           <TableSearch value={search} onChange={setSearch} placeholder="Search name or email..." />
           <Select
-            allowClear placeholder="All roles" style={{ width: 140 }} value={roleFilter} onChange={v => setRoleFilter(v || null)}
+            allowClear aria-label="Filter by role" placeholder="All roles" style={{ width: 140 }} value={roleFilter} onChange={v => setRoleFilter(v || null)}
             options={[{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }, { value: 'viewer', label: 'Viewer' }]}
           />
           <Select
-            allowClear placeholder="Any status" style={{ width: 140 }} value={statusFilter} onChange={v => setStatusFilter(v || null)}
+            allowClear aria-label="Filter by status" placeholder="Any status" style={{ width: 140 }} value={statusFilter} onChange={v => setStatusFilter(v || null)}
             options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
           />
           {filtering && <Text type="secondary">{visibleUsers.length} of {users.length} users</Text>}

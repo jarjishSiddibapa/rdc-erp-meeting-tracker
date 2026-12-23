@@ -20,6 +20,7 @@ import { runWithUndo } from './motion/undo';
 import { usePersonOptionRender } from './motion/people';
 import { PriorityBadge, PRIORITY_SELECT_OPTIONS } from './PriorityBadge';
 import { srLabel } from '../utils/srLabel';
+import { ageColor, CLOSED_AGE_COLOR } from '../utils/ageColor';
 
 const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -38,15 +39,6 @@ function fmt(date)   { return date ? dayjs(date).format('DD-MMM-YYYY') : '-'; }
 function fmtDT(dt)   { return dt   ? dayjs(dt).format('DD-MMM-YYYY hh:mm A') : '-'; }
 function toDay(v)    { return v ? dayjs(v) : null; }
 function fromDay(v)  { return v ? v.format('YYYY-MM-DD') : null; }
-
-// Same thresholds as SRPage.jsx's PendingSinceCell, so the "since" figure reads consistently
-// whether seen in the table column or here in the detail modal.
-function pendingSinceColor(days) {
-  if (days > 60) return '#ff4d4f';
-  if (days > 30) return '#fa8c16';
-  if (days > 14) return '#faad14';
-  return '#52c41a';
-}
 
 function filterOption(inputValue, option) {
   return option.value.toLowerCase().includes(inputValue.toLowerCase());
@@ -344,7 +336,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
           </Descriptions.Item>
           <Descriptions.Item label="Pending Since">
             {sr.pending_since_days === null || sr.pending_since_days === undefined ? '-' : (
-              <span style={{ fontWeight: 600, color: sr.status === 'Closed' ? '#9ca3af' : pendingSinceColor(sr.pending_since_days) }}>
+              <span style={{ fontWeight: 600, color: sr.status === 'Closed' ? CLOSED_AGE_COLOR : ageColor(sr.pending_since_days) }}>
                 {sr.pending_since_days}d
               </span>
             )}
@@ -540,6 +532,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
       {canComment && (
         <Space.Compact style={{ width: '100%' }}>
           <TextArea
+            aria-label="Add a comment or update"
             value={newComment}
             onChange={e => setNewComment(e.target.value)}
             placeholder="Add a comment or update... (Ctrl+Enter to submit)"
@@ -562,7 +555,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         <Space>
           <CalendarOutlined />
           <span style={{ whiteSpace: 'nowrap' }}>{`${isDigitization ? 'Target Date' : 'Expected Closure Date'} History`}</span>
-          <Badge count={closureDateChanges.length} showZero color={closureDateChanges.length ? '#00B51A' : '#d9d9d9'} />
+          <Badge count={closureDateChanges.length} showZero color={closureDateChanges.length ? '#047a15' : '#6b7280'} />
         </Space>
       </Divider>
       {closureTimelineItems.length === 0 ? (
@@ -578,7 +571,7 @@ export default function SRDetail({ sr: initialSR, open, onClose, onUpdated, onCl
         <Space>
           <UserOutlined />
           <span style={{ whiteSpace: 'nowrap' }}>Pending With / Assigned To Trail</span>
-          <Badge count={ownershipChanges.length} showZero color={ownershipChanges.length ? '#00B51A' : '#d9d9d9'} />
+          <Badge count={ownershipChanges.length} showZero color={ownershipChanges.length ? '#047a15' : '#6b7280'} />
         </Space>
       </Divider>
       {ownershipTimelineItems.length === 0 ? (
